@@ -36,7 +36,9 @@ Prérequis sur le Pi: `git`, `bash`, et Node 22 (ou garder le pas `setup-node` d
 
 ## 3. Configurer le serveur web
 
-### nginx
+### nginx + certbot (recommandé)
+
+1. Créer le site `/etc/nginx/sites-available/carpet-survivor` (remplacer `carpet.example.com` par ton nom de domaine):
 
 ```nginx
 server {
@@ -59,6 +61,28 @@ server {
 }
 ```
 
+2. L'activer, vérifier et recharger:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/carpet-survivor /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+3. Obtenir et installer le certificat (certbot ajoute le bloc HTTPS et la redirection dans ce même fichier, et
+   renouvelle le certificat tout seul):
+
+```bash
+sudo certbot --nginx -d carpet.example.com
+sudo certbot renew --dry-run   # vérifie que le renouvellement automatique fonctionne
+```
+
+Notes:
+- Le dossier du site doit être lisible par l'utilisateur de nginx (`www-data`): `sudo chmod o+x /var/www/carpet-survivor`
+  si besoin. nginx suit le lien `current` sans réglage particulier.
+- Les `add_header` sont volontairement dans chaque `location` (nginx n'hérite pas des `add_header` du `server`
+  quand un `location` en définit un).
+- Si le Pi n'est pas joignable depuis Internet sur le port 80 (nécessaire au défi HTTP de certbot), utiliser le défi
+  DNS (`--manual --preferred-challenges dns`, ou le plugin de ton fournisseur DNS).
 ### Caddy (HTTPS automatique si le nom de domaine pointe vers le Pi)
 
 ```caddy
