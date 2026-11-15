@@ -1,0 +1,346 @@
+import * as THREE from 'three';
+import { CFG, type Quality } from '../config';
+import { clamp } from '../math';
+import { Particles } from '../render/particles';
+import type { GameRenderer } from '../render/renderer';
+import { Terrain } from '../terrain/terrain';
+import type { Hud } from '../ui/hud';
+import type { Input } from '../ui/input';
+import { EnemyManager, type Enemy } from './enemies';
+import { Orbs } from './orbs';
+import { Player } from './player';
+import { Progression } from './progression';
+import { Projectiles } from './projectiles';
+import { Shrines } from './shrines';
+import { SKILLS, Stats, type Upgrade } from './stats';
+import { getScaling } from './waves';
+
+export type GameState = 'ready' | 'playing' | 'shrine' | 'over';
+
+const BEST_KEY = 'carpet-survivor-best';
+
+function loadBest(): number {
+  try {
+    return Number(localStorage.getItem(BEST_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBest(seconds: number): void {
+  try {
+    localStorage.setItem(BEST_KEY, String(Math.floor(seconds)));
+  } catch {
+    // stockage indisponible (navigation privée): on ignore
+  }
+}
+
+/** Orchestre une partie: monde, entités, règles, interface */
+export class Game {
+  state: GameState = 'ready';
+  runTime = 0;
+  kills = 0;
+  stats = new Stats();
+  progression = new Progression();
+
+  readonly terrain: Terrain;
+  readonly player: Player;
+  readonly enemies = new EnemyManager();
+  readonly projectiles = new Projectiles();
+  readonly orbs = new Orbs();
+  readonly shrines: Shrines;
+  readonly particles: Particles;
+
+  private novaTimer = 0;
+  private threatTimer = 0;
+  private cameraReady = false;
+  private readonly cameraPos = new THREE.Vector3();
+  private readonly cameraTarget = new THREE.Vector3();
+
+  constructor(
+    private readonly gr: GameRenderer,
+    readonly hud: Hud,
+    private readonly input: Input,
+    quality: Quality,
+  ) {
+    this.terrain = new Terrain(quality.viewDistance, quality.chunkBuildsPerFrame);
+    this.player = new Player(this.terrain);
+    this.shrines = new Shrines(() => this);
+    this.particles = new Particles(quality.maxParticles);
+
+    this.terrain.onChunkLoaded = (cx, cy) => this.shrines.onChunkLoaded(cx, cy);
+    this.terrain.onChunkUnloaded = (cx, cy) => this.shrines.onChunkUnloaded(cx, cy);
+
+    this.enemies.onWaveStart = (wave) => this.hud.banner(`Nouvelle vague : ${wave.type.name}`);
+
+    const scene = gr.scene;
+    scene.add(
+      this.terrain.group, this.enemies.group, this.projectiles.mesh, this.orbs.mesh,
+      this.shrines.group, this.particles.points, this.player.object,
+    );
+
+    gr.setViewDistance(quality.viewDistance);
+    this.terrain.preload(0, 0, 2);
+    this.syncHud();
+    this.hud.showStart(loadBest());
+  }
+
+  start(): void {
+    this.state = 'playing';
+  }
+
+  /** Nouvelle partie: remet tout à zéro */
+  reset(): void {
+    this.terrain.clear();
+    this.shrines.clear();
+    this.enemies.clear();
+    this.projectiles.clear();
+    this.orbs.clear();
+    this.particles.clear();
+
+    this.stats = new Stats();
+    this.progression = new Progression();
+    this.player.reset(this.terrain);
+    this.runTime = 0;
+    this.kills = 0;
+    this.novaTimer = 0;
+    this.threatTimer = 0;
+    this.cameraReady = false;
+
+    this.hud.resetTransient();
+    this.terrain.preload(0, 0, 2);
+    this.syncHud();
+    this.state = 'playing';
+  }
+
+  // ---------- Boucle ----------
+
+  frame(dt: number): void {
+    if (this.state === 'playing') this.simulate(dt);
+    this.hud.tick(dt);
+    this.updateCamera(dt);
+    this.gr.render();
+  }
+
+  private simulate(dt: number): void {
+    this.runTime += dt;
+
+    this.player.update(dt, this.input.read(), this.stats, this.terrain);
+    this.terrain.update(this.player.x, this.player.y);
+
+    this.projectiles.autoFire(dt, this);
+    this.projectiles.update(dt, this);
+    this.enemies.update(dt, this);
+    this.orbs.update(dt, this);
+    this.updateNova(dt);
+    this.shrines.update(dt, this);
+
+    this.particles.setScale(this.gr.pointScale);
+    this.particles.update(dt);
+
+    this.threatTimer += dt;
+    if (this.threatTimer >= CFG.threat.refreshInterval) {
+      this.threatTimer = 0;
+      this.updateThreat();
+    }
+    this.syncHud();
+  }
+
+  private syncHud(): void {
+    this.hud.setTime(this.runTime);
+    this.hud.setDifficulty(getScaling(this.enemies.scheduleData, this.runTime).health);
+    this.hud.setHp(this.player.hp, this.player.maxHp);
+    this.hud.setLevel(this.progression.level, this.progression.percent);
+  }
+
+  // ---------- Événements de jeu ----------
+
+  hitEnemy(enemy: Enemy, damage: number, x: number, y: number, z: number, color: [number, number, number]): void {
+    this.particles.burst(x, y, z, color, 8, 350, 70, 0.35);
+    if (enemy.takeDamage(damage)) this.killEnemy(enemy, true);
+  }
+
+  killEnemy(enemy: Enemy, dropXp: boolean): void {
+    if (!enemy.alive) return;
+    enemy.alive = false;
+    this.kills += 1;
+
+    const size = enemy.type.scale;
+    this.particles.burst(enemy.x, enemy.y, enemy.z, enemy.color, 16, 600 * size, 90 * size, 0.55);
+    if (dropXp) this.orbs.spawn(enemy.x, enemy.y, enemy.z, enemy.xp);
+  }
+
+  damagePlayer(amount: number): void {
+    if (this.state !== 'playing') return;
+    this.hud.flashHit();
+    if (this.player.takeDamage(amount)) this.gameOver();
+  }
+
+  collectXp(value: number): void {
+    const gained = this.progression.addXp(value);
+    if (gained.length === 0) return;
+
+    // Un bonus de base tiré au sort par niveau, appliqué automatiquement
+    for (const bonus of gained) this.stats.apply(bonus);
+    this.hud.message(`Niveau ${this.progression.level} !  ${gained.map((b) => b.description).join('   ')}`, 4);
+  }
+
+  private gameOver(): void {
+    this.state = 'over';
+    this.input.releaseAll();
+    this.particles.burst(this.player.x, this.player.y, this.player.z, [1, 0.5, 0.2], 40, 900, 120, 0.9);
+
+    const previousBest = loadBest();
+    if (this.runTime > previousBest) saveBest(this.runTime);
+
+    const m = Math.floor(this.runTime / 60);
+    const s = Math.floor(this.runTime % 60);
+    this.syncHud();
+    this.hud.showGameOver(
+      `Tenu ${m}:${String(s).padStart(2, '0')} · Niveau ${this.progression.level} · ${this.kills} ennemis`,
+      () => this.reset(),
+    );
+  }
+
+  /** Ouvre l'écran de choix d'un autel: une compétence parmi trois tirées au hasard */
+  openShrine(onCompleted: () => void): void {
+    if (this.state !== 'playing') return;
+    this.state = 'shrine';
+    this.input.releaseAll();
+
+    const pool = [...SKILLS];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const options = pool.slice(0, 3);
+
+    this.hud.showChoices(
+      'Autel - choisis une compétence',
+      options,
+      (skill: Upgrade) => {
+        this.stats.apply(skill);
+        this.state = 'playing';
+        this.hud.message(`Compétence : ${skill.name}`, 3);
+        onCompleted();
+      },
+      () => {
+        // L'autel reste intact: le joueur pourra revenir
+        this.state = 'playing';
+      },
+    );
+  }
+
+  // ---------- Compétence: nova ----------
+
+  private updateNova(dt: number): void {
+    const level = this.stats.nova;
+    if (level <= 0) return;
+
+    this.novaTimer += dt;
+    const interval = CFG.nova.baseInterval / (1 + 0.25 * (level - 1));
+    if (this.novaTimer < interval) return;
+    this.novaTimer = 0;
+
+    const radius = CFG.nova.baseRadius + CFG.nova.radiusPerLevel * (level - 1);
+    const damage = CFG.nova.baseDamage * level * this.stats.damageMult;
+    const p = this.player;
+
+    for (const enemy of [...this.enemies.list]) {
+      if (!enemy.alive) continue;
+      if (Math.hypot(enemy.x - p.x, enemy.y - p.y, enemy.z - p.z) <= radius) {
+        this.hitEnemy(enemy, damage, enemy.x, enemy.y, enemy.z, [0.3, 0.7, 1]);
+      }
+    }
+    // Onde visible: anneau d'étincelles qui s'étend jusqu'à la portée de la nova
+    this.particles.ring(p.x, p.y, p.z, [0.3, 0.7, 1], 56, radius * 2.9, 110, 0.5);
+  }
+
+  // ---------- Indicateur de menace sur les bords de l'écran ----------
+
+  private updateThreat(): void {
+    const t = CFG.threat;
+    const p = this.player;
+    const fx = p.forwardX;
+    const fy = p.forwardY;
+    const rx = p.rightX;
+    const ry = p.rightY;
+
+    // Pour chaque bord (haut, bas, gauche, droite): menace cumulée et somme pondérée des couleurs
+    const intensity = [0, 0, 0, 0];
+    const weights = [0, 0, 0, 0];
+    const sums = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+
+    for (const enemy of this.enemies.list) {
+      if (!enemy.alive) continue;
+      const dx = enemy.x - p.x;
+      const dy = enemy.y - p.y;
+      const dz = enemy.z - p.z;
+      const dist = Math.hypot(dx, dy, dz);
+      if (dist >= t.range) continue;
+
+      const flat = Math.hypot(dx, dy);
+      if (flat < 1) continue;
+      const ahead = (dx * fx + dy * fy) / flat;
+      const side = (dx * rx + dy * ry) / flat;
+      const proximity = 1 - dist / t.range;
+
+      const shares = [Math.max(0, ahead), Math.max(0, -ahead), Math.max(0, -side), Math.max(0, side)];
+      for (let i = 0; i < 4; i++) {
+        const w = proximity * shares[i];
+        intensity[i] += w;
+        weights[i] += w;
+        sums[i][0] += enemy.color[0] * w;
+        sums[i][1] += enemy.color[1] * w;
+        sums[i][2] += enemy.color[2] * w;
+      }
+    }
+
+    const names = ['top', 'bottom', 'left', 'right'] as const;
+    for (let i = 0; i < 4; i++) {
+      if (weights[i] <= 1e-6) {
+        this.hud.setThreat(names[i], [1, 1, 1], 0, false);
+        continue;
+      }
+      const alpha = clamp(intensity[i], 0, 1) * t.maxAlpha;
+      this.hud.setThreat(
+        names[i],
+        [sums[i][0] / weights[i], sums[i][1] / weights[i], sums[i][2] / weights[i]],
+        alpha,
+        alpha > t.maxAlpha * t.pulseThreshold,
+      );
+    }
+  }
+
+  // ---------- Caméra de poursuite ----------
+
+  private updateCamera(dt: number): void {
+    const c = CFG.camera;
+    const p = this.player;
+    const desiredX = p.x - p.forwardX * c.distance;
+    const desiredY = p.y - p.forwardY * c.distance;
+    const desiredZ = p.z + c.height;
+
+    if (!this.cameraReady) {
+      this.cameraPos.set(desiredX, desiredY, desiredZ);
+      this.cameraTarget.set(p.x + p.forwardX * c.lookAhead, p.y + p.forwardY * c.lookAhead, p.z);
+      this.cameraReady = true;
+    } else {
+      const k = 1 - Math.exp(-c.lag * dt);
+      this.cameraPos.x += (desiredX - this.cameraPos.x) * k;
+      this.cameraPos.y += (desiredY - this.cameraPos.y) * k;
+      this.cameraPos.z += (desiredZ - this.cameraPos.z) * k;
+      this.cameraTarget.x += (p.x + p.forwardX * c.lookAhead - this.cameraTarget.x) * k;
+      this.cameraTarget.y += (p.y + p.forwardY * c.lookAhead - this.cameraTarget.y) * k;
+      this.cameraTarget.z += (p.z - this.cameraTarget.z) * k;
+    }
+
+    // La caméra reste au-dessus du relief
+    const minZ = this.terrain.heightAt(this.cameraPos.x, this.cameraPos.y) + 140;
+    if (this.cameraPos.z < minZ) this.cameraPos.z = minZ;
+
+    const camera = this.gr.camera;
+    camera.position.copy(this.cameraPos);
+    camera.lookAt(this.cameraTarget);
+  }
+}

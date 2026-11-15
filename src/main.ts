@@ -1,0 +1,42 @@
+import './style.css';
+import { detectQuality } from './config';
+import { Game } from './game/game';
+import { GameRenderer } from './render/renderer';
+import { setBloomEnabled } from './render/hdr';
+import { Hud } from './ui/hud';
+import { Input } from './ui/input';
+
+const stage = document.getElementById('stage');
+if (!stage) throw new Error('#stage introuvable');
+
+const quality = detectQuality();
+setBloomEnabled(quality.bloom);
+const renderer = new GameRenderer(stage, quality);
+const hud = new Hud();
+const input = new Input(stage);
+const game = new Game(renderer, hud, input, quality);
+hud.onStart(() => game.start());
+
+// Boucle de jeu: pas de temps plafonné pour qu'un onglet en veille ne provoque pas de saut
+let last = performance.now();
+function loop(now: number): void {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  game.frame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Crochets de test et de debug, activés par ?debug
+if (new URLSearchParams(location.search).has('debug')) {
+  (window as unknown as { __game: Game }).__game = game;
+}
+
+// PWA: le service worker rend le jeu installable et jouable hors ligne (production uniquement)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // pas bloquant: le jeu fonctionne sans
+    });
+  });
+}

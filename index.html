@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1208" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <title>Carpet Survivor</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <div id="hud">
+          <div class="threat" id="threat-top"></div>
+          <div class="threat" id="threat-bottom"></div>
+          <div class="threat" id="threat-left"></div>
+          <div class="threat" id="threat-right"></div>
+          <div id="hit-flash"></div>
+
+          <div id="hp"><div id="hp-fill"></div></div>
+          <div id="top">
+            <div id="time">00:00</div>
+            <div id="difficulty">Difficulté x1.0</div>
+            <div id="banner"></div>
+          </div>
+          <div id="bottom">
+            <div id="message"></div>
+            <div id="level">Niv. 1</div>
+            <div id="xp"><div id="xp-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-start" class="overlay">
+        <div class="panel">
+          <h1>Carpet Survivor</h1>
+          <p class="sub">Pilote ton tapis volant, survis aux vagues, trouve les autels.</p>
+          <ul class="help">
+            <li><b>Stick gauche</b> : avancer / reculer / glisser</li>
+            <li><b>Stick droit</b> : tourner / monter / descendre</li>
+            <li>Le tapis tire tout seul, droit devant</li>
+            <li class="desktop-only">Clavier : <b>WASD</b> bouger, <b>← →</b> tourner, <b>↑ ↓</b> altitude</li>
+          </ul>
+          <button id="btn-start" class="primary">Jouer</button>
+          <p class="best" id="best"></p>
+        </div>
+      </div>
+
+      <div id="overlay-choice" class="overlay hidden">
+        <div class="panel">
+          <h2 id="choice-title">Autel</h2>
+          <div id="choice-list"></div>
+          <button id="choice-skip" class="secondary">Plus tard</button>
+        </div>
+      </div>
+
+      <div id="overlay-over" class="overlay hidden">
+        <div class="panel">
+          <h2>Tapis détruit</h2>
+          <p id="over-stats" class="sub"></p>
+          <button id="btn-restart" class="primary">Rejouer</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

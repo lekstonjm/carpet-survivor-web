@@ -1,0 +1,119 @@
+/**
+ * Valeurs de jeu, reprises de la version Unreal (unités = unités Unreal, 1 uu = 1 cm).
+ * Les règles sont décrites dans docs/GAME_RULES.md: toute modification ici doit y rester cohérente.
+ */
+export const CFG = {
+  terrain: {
+    chunkSize: 2048,
+    resolution: 8,
+    heightScale: 1500,
+    shrineChance: 0.025,
+    shrineMinChunkDistance: 2,
+    shrineSeed: 1337,
+  },
+
+  player: {
+    maxHp: 100,
+    maxSpeed: 2000,
+    acceleration: 2000,
+    deceleration: 1500,
+    riseSpeedRatio: 0.75, // vitesse verticale par rapport à la vitesse de vol
+    turnRateDeg: 110, // degrés par seconde à pleine inclinaison du stick
+    altitudeMin: 100, // hauteur au-dessus du sol
+    altitudeMax: 2000,
+    radius: 90,
+    tiltDeg: 15,
+    startAltitude: 900,
+  },
+
+  spell: {
+    damage: 1,
+    speed: 5000,
+    cooldown: 0.5,
+    range: 6000,
+    visualRadius: 16,
+    hitRadius: 40, // tolérance de collision, plus généreuse que la taille visible
+    pierceSpreadDeg: 10, // éventail des tirs multiples
+    homingSearchRadius: 4000,
+    homingTurnRateDeg: 270,
+  },
+
+  nova: {
+    baseInterval: 4,
+    baseRadius: 700,
+    radiusPerLevel: 150,
+    baseDamage: 2,
+  },
+
+  progression: {
+    baseXpToLevel: 5,
+    xpGrowth: 1.35,
+    basePickupRadius: 400,
+    orbAttractSpeed: 1800,
+    orbCollectDistance: 150,
+  },
+
+  spawner: {
+    radiusMin: 2000,
+    radiusMax: 4000,
+    despawnDistance: 7000,
+    forwardBias: 0.85,
+    forwardHalfAngleDeg: 100,
+    heightMin: 200,
+    heightMax: 1500,
+    maxEnemies: 40,
+    minGroundClearance: 80,
+    recycleInterval: 0.5,
+  },
+
+  threat: {
+    range: 4000,
+    maxAlpha: 0.8,
+    pulseThreshold: 0.65,
+    refreshInterval: 0.08,
+  },
+
+  camera: {
+    fov: 70,
+    distance: 1100,
+    height: 620,
+    lookAhead: 700,
+    lag: 6,
+  },
+} as const;
+
+/** Réglages qui dépendent de l'appareil */
+export interface Quality {
+  viewDistance: number; // en chunks
+  chunkBuildsPerFrame: number;
+  pixelRatioCap: number;
+  bloom: boolean;
+  bloomScale: number; // résolution relative du flou
+  antialias: boolean;
+  maxParticles: number;
+}
+
+export const QUALITY_PRESETS: Record<'low' | 'medium' | 'high', Quality> = {
+  low: {
+    viewDistance: 4, chunkBuildsPerFrame: 1, pixelRatioCap: 1, bloom: false, bloomScale: 0.5,
+    antialias: false, maxParticles: 600,
+  },
+  medium: {
+    viewDistance: 5, chunkBuildsPerFrame: 1, pixelRatioCap: 1.5, bloom: true, bloomScale: 0.5,
+    antialias: false, maxParticles: 1200,
+  },
+  high: {
+    viewDistance: 7, chunkBuildsPerFrame: 2, pixelRatioCap: 2, bloom: true, bloomScale: 0.75,
+    antialias: true, maxParticles: 2500,
+  },
+};
+
+export function detectQuality(): Quality {
+  const forced = new URLSearchParams(globalThis.location?.search ?? '').get('q');
+  if (forced === 'low' || forced === 'medium' || forced === 'high') return QUALITY_PRESETS[forced];
+
+  const mobile = typeof navigator !== 'undefined'
+    && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+      || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches));
+  return mobile ? QUALITY_PRESETS.medium : QUALITY_PRESETS.high;
+}
