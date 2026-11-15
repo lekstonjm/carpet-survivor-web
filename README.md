@@ -40,6 +40,7 @@ docs/GAME_RULES.md       règles de jeu partagées avec la version Unreal
 
 ## Publication
 
-Le workflow [`docs/ci-deploy.yml.example`](docs/ci-deploy.yml.example) (à copier dans `.github/workflows/ci-deploy.yml`; le jeton GitHub doit avoir la permission `workflow`) vérifie le typage, lance les tests et construit le
-site à chaque envoi sur `main`. La publication sur GitHub Pages s'active avec la variable de dépôt
-`ENABLE_PAGES=true` (et Pages réglé sur « GitHub Actions »).
+Le site est statique (dist/) et se déploie sur un Raspberry Pi via un exécuteur GitHub Actions auto-hébergé:
+à chaque envoi sur `main`, le Pi vérifie le typage, lance les tests, construit le site et le met en ligne avec
+[`scripts/deploy.sh`](scripts/deploy.sh) (bascule atomique, retour arrière possible). Mise en place complète
+(workflow, dossier, nginx/Caddy, HTTPS): voir [`docs/DEPLOY_PI.md`](docs/DEPLOY_PI.md).

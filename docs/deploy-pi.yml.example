@@ -1,0 +1,40 @@
+# Build et déploiement sur le Raspberry Pi, via un exécuteur GitHub Actions auto-hébergé.
+# À copier dans .github/workflows/deploy-pi.yml (voir docs/DEPLOY_PI.md).
+name: Build et déploiement sur le Pi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Un seul déploiement à la fois; un envoi plus récent annule le précédent
+concurrency:
+  group: deploy-pi
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    # Les étiquettes par défaut de l'exécuteur: self-hosted, Linux, ARM64 (ou X64)
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      # Inutile si Node 22 est déjà installé sur le Pi: supprimer alors ce pas
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # Pas de déploiement pour les pull requests: seul main met le site à jour
+      - name: Déployer
+        if: github.event_name != 'pull_request'
+        env:
+          # Variable de dépôt DEPLOY_DIR (Settings > Secrets and variables > Actions > Variables)
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/var/www/carpet-survivor' }}
+        run: bash scripts/deploy.sh dist "$DEPLOY_DIR" "${GITHUB_SHA::7}"
