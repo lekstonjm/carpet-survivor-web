@@ -2,7 +2,7 @@ import { CFG } from '../config';
 
 export type StatKey =
   | 'moveSpeed' | 'fireRate' | 'damage' | 'pickup'
-  | 'extraProjectiles' | 'pierce' | 'nova' | 'homing';
+  | 'extraProjectiles' | 'pierce' | 'nova' | 'homing' | 'satellite';
 
 export interface Upgrade {
   id: string;
@@ -26,8 +26,8 @@ export const SKILLS: Upgrade[] = [
   { id: 'multishot', name: 'Tirs multiples', description: '+1 projectile en éventail', stat: 'extraProjectiles', bonus: 1 },
   { id: 'pierce', name: 'Tirs perforants', description: 'Les tirs traversent 1 ennemi de plus', stat: 'pierce', bonus: 1 },
   {
-    id: 'homing', name: 'Tir guidé', stat: 'homing', bonus: 1,
-    description: "1 tir sur 5 est guidé vers l'ennemi le plus proche (niveau +1: plus fréquent)",
+    id: 'satellite', name: 'Satellite', stat: 'satellite', bonus: 1,
+    description: 'Un satellite tourne autour du tapis et détruit les ennemis qu\'il touche (niveau +1: un satellite de plus)',
   },
   {
     id: 'nova', name: 'Nova', stat: 'nova', bonus: 1,
@@ -44,7 +44,9 @@ export class Stats {
   extraProjectiles = 0;
   pierce = 0;
   nova = 0;
-  homing = 0;
+  /** Le tir guidé n'est plus une compétence: il est actif dès le départ */
+  homing = CFG.spell.baseHomingLevel;
+  satellite = 0;
 
   apply(upgrade: Upgrade): void {
     switch (upgrade.stat) {
@@ -56,6 +58,7 @@ export class Stats {
       case 'pierce': this.pierce += Math.max(1, Math.round(upgrade.bonus)); break;
       case 'nova': this.nova += Math.max(1, Math.round(upgrade.bonus)); break;
       case 'homing': this.homing += Math.max(1, Math.round(upgrade.bonus)); break;
+      case 'satellite': this.satellite += Math.max(1, Math.round(upgrade.bonus)); break;
     }
   }
 
