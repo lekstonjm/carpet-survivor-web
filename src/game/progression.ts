@@ -1,13 +1,12 @@
 import { CFG } from '../config';
-import { LEVEL_BONUSES, type Upgrade } from './stats';
 
-/** XP et niveaux. Chaque niveau gagné renvoie un bonus de base tiré au sort. */
+/**
+ * XP et niveaux. Tuer des ennemis remplit la barre d'XP, qui se bloque une fois pleine:
+ * on ne monte de niveau (et on ne choisit une amélioration) qu'en touchant une balise ouverte.
+ */
 export class Progression {
   level = 1;
   xp = 0;
-  private lastBonusIndex = -1;
-
-  constructor(private readonly random: () => number = Math.random) {}
 
   get xpToNext(): number {
     return CFG.progression.baseXpToLevel * CFG.progression.xpGrowth ** (this.level - 1);
@@ -17,26 +16,22 @@ export class Progression {
     return Math.min(1, Math.max(0, this.xp / this.xpToNext));
   }
 
-  /** Ajoute de l'XP et renvoie les bonus gagnés (un par niveau franchi) */
-  addXp(amount: number): Upgrade[] {
-    this.xp += amount;
-    const gained: Upgrade[] = [];
-    while (this.xp >= this.xpToNext) {
-      this.xp -= this.xpToNext;
-      this.level += 1;
-      gained.push(this.rollBonus());
-    }
-    return gained;
+  /** Barre pleine: les balises sont ouvertes */
+  get full(): boolean {
+    return this.xp >= this.xpToNext;
   }
 
-  /** Tirage au sort sans retomber deux fois de suite sur le même bonus */
-  private rollBonus(): Upgrade {
-    const n = LEVEL_BONUSES.length;
-    let index = Math.floor(this.random() * n);
-    if (n > 1 && index === this.lastBonusIndex) {
-      index = (index + 1 + Math.floor(this.random() * (n - 1))) % n;
-    }
-    this.lastBonusIndex = index;
-    return LEVEL_BONUSES[index];
+  /** Ajoute de l'XP (plafonnée à la barre pleine). Renvoie true si la barre vient de se remplir. */
+  addXp(amount: number): boolean {
+    if (this.full) return false;
+    this.xp = Math.min(this.xpToNext, this.xp + amount);
+    return this.full;
+  }
+
+  /** Passage de niveau à une balise: vide la barre */
+  consume(): void {
+    if (!this.full) return;
+    this.level += 1;
+    this.xp = 0;
   }
 }

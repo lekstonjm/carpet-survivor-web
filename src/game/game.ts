@@ -13,7 +13,7 @@ import { Progression } from './progression';
 import { Projectiles } from './projectiles';
 import { Satellites } from './satellites';
 import { Shrines } from './shrines';
-import { SKILLS, Stats, type Upgrade } from './stats';
+import { SHRINE_POOL, Stats, type Upgrade } from './stats';
 import { getScaling } from './waves';
 
 export type GameState = 'ready' | 'playing' | 'shrine' | 'over';
@@ -181,12 +181,9 @@ export class Game {
   }
 
   collectXp(value: number): void {
-    const gained = this.progression.addXp(value);
-    if (gained.length === 0) return;
-
-    // Un bonus de base tiré au sort par niveau, appliqué automatiquement
-    for (const bonus of gained) this.stats.apply(bonus);
-    this.hud.message(`Niveau ${this.progression.level} !  ${gained.map((b) => b.description).join('   ')}`, 4);
+    if (this.progression.addXp(value)) {
+      this.hud.message('Barre pleine ! Les balises sont ouvertes : touches-en une pour choisir une amélioration', 4);
+    }
   }
 
   private gameOver(): void {
@@ -206,13 +203,13 @@ export class Game {
     );
   }
 
-  /** Ouvre l'écran de choix d'un autel: une compétence parmi trois tirées au hasard */
+  /** Ouvre l'écran de choix d'une balise: une amélioration parmi trois tirées au hasard */
   openShrine(onCompleted: () => void): void {
     if (this.state !== 'playing') return;
     this.state = 'shrine';
     this.input.releaseAll();
 
-    const pool = [...SKILLS];
+    const pool = [...SHRINE_POOL];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -220,16 +217,17 @@ export class Game {
     const options = pool.slice(0, 3);
 
     this.hud.showChoices(
-      'Autel - choisis une compétence',
+      'Balise - choisis une amélioration',
       options,
       (skill: Upgrade) => {
         this.stats.apply(skill);
+        this.progression.consume();
         this.state = 'playing';
-        this.hud.message(`Compétence : ${skill.name}`, 3);
+        this.hud.message(`Niveau ${this.progression.level} : ${skill.name}`, 3);
         onCompleted();
       },
       () => {
-        // L'autel reste intact: le joueur pourra revenir
+        // La balise reste intacte: le joueur pourra revenir
         this.state = 'playing';
       },
     );

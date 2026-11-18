@@ -24,16 +24,14 @@ interface Projectile {
 
 const CAPACITY = 512;
 const NORMAL_COLOR: [number, number, number] = [1.0, 0.5, 0.1];
-const HOMING_COLOR: [number, number, number] = [0.3, 1.0, 0.55];
 /** Multiplicateur de couleur (HDR) qui fait rayonner les boules via le bloom */
 const EMISSIVE_BOOST = 12;
 
 
-/** Tirs du tapis: salve en éventail, perforation et tir guidé. Rendu instancié (un seul appel de dessin). */
+/** Tirs du tapis: salve en éventail de tirs guidés, perforation. Rendu instancié (un seul appel de dessin). */
 export class Projectiles {
   readonly mesh: THREE.InstancedMesh;
   private list: Projectile[] = [];
-  private shotCount = 0;
   private cooldown = 0;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
@@ -73,15 +71,8 @@ export class Projectiles {
       const angle = (i - (count - 1) * 0.5) * CFG.spell.pierceSpreadDeg * DEG;
       const dx = fx * Math.cos(angle) - fy * Math.sin(angle);
       const dy = fx * Math.sin(angle) + fy * Math.cos(angle);
-      this.add(originX, originY, p.z, dx, dy, 0, damage, stats.pierce, false);
-    }
-
-    // Tir guidé: un projectile supplémentaire une fois sur N, tiré droit devant puis qui se corrige
-    if (stats.homing > 0) {
-      this.shotCount += 1;
-      if (this.shotCount % stats.homingInterval === 0) {
-        this.add(originX, originY, p.z, fx, fy, 0, damage, stats.pierce, true);
-      }
+      // Tous les tirs sont guidés: ils partent en éventail puis se corrigent vers l'ennemi le plus proche
+      this.add(originX, originY, p.z, dx, dy, 0, damage, stats.pierce, true);
     }
   }
 
@@ -92,7 +83,7 @@ export class Projectiles {
     if (this.list.length >= CAPACITY) return;
     this.list.push({
       x, y, z, dx, dy, dz, damage, travelled: 0, pierceLeft: pierce, homing, target: null, retarget: 0,
-      hit: new Set(), color: homing ? HOMING_COLOR : NORMAL_COLOR,
+      hit: new Set(), color: NORMAL_COLOR,
     });
   }
 
@@ -215,7 +206,6 @@ export class Projectiles {
   clear(): void {
     this.list = [];
     this.mesh.count = 0;
-    this.shotCount = 0;
     this.cooldown = 0;
   }
 }

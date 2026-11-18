@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { DEG, rand } from '../math';
+import { SeparationGrid, type Body } from './separation';
 import type { Game } from './game';
 import {
   DEFAULT_SCHEDULE, getScaling, isWaveActive,
@@ -10,8 +11,57 @@ import {
 const ENEMY_GEOMETRY = new THREE.BoxGeometry(100, 100, 100);
 const SPAWN_POP_DURATION = 0.35;
 
-export class Enemy {
+/**
+ * Styles de vol, tirés au hasard à l'apparition de chaque ennemi:
+ * - seek: fonce sur le tapis en dérivant un peu
+ * - weave: zigzague de part et d'autre de la ligne droite
+ * - flank: contourne par le côté puis plonge
+ * - intercept: vise l'endroit où sera le tapis
+ * - orbit: tourne autour du tapis puis charge brusquement
+ */
+export type Behavior = 'seek' | 'weave' | 'flank' | 'intercept' | 'orbit';
+
+const BEHAVIOR_WEIGHTS: Record<string, [Behavior, number][]> = {
+  grunt: [['seek', 2], ['weave', 3], ['flank', 2], ['intercept', 2], ['orbit', 1]],
+  fast: [['weave', 3], ['intercept', 3], ['orbit', 3], ['flank', 1]],
+  tank: [['seek', 3], ['weave', 2], ['flank', 2]],
+};
+
+/** Réactivité: plus elle est haute, plus l'ennemi change vite de direction */
+const AGILITY: Record<string, number> = { grunt: 3, fast: 5, tank: 1.5 };
+
+export function pickBehavior(typeId: string, random: () => number = Math.random): Behavior {
+  const table = BEHAVIOR_WEIGHTS[typeId] ?? BEHAVIOR_WEIGHTS.grunt;
+  const total = table.reduce((sum, [, w]) => sum + w, 0);
+  let r = random() * total;
+  for (const [behavior, w] of table) {
+    r -= w;
+    if (r < 0) return behavior;
+  }
+  return table[table.length - 1][0];
+}
+
+export class Enemy implements Body {
   alive = true;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  ax = 0;
+  ay = 0;
+  az = 0;
+  readonly behavior: Behavior;
+  // Paramètres tirés au hasard: deux ennemis du même style ne volent pas pareil
+  private readonly side = Math.random() < 0.5 ? -1 : 1;
+  private readonly weaveFreq = rand(1.2, 2.6);
+  private readonly weaveAmp = rand(0.6, 1.3);
+  private readonly flankAngle = rand(45, 90) * DEG;
+  private readonly orbitRadius = rand(900, 1500);
+  private readonly bobFreq = rand(0.6, 1.4);
+  private readonly bobAmp = rand(0.15, 0.35);
+  private readonly wanderPhase = rand(0, Math.PI * 2);
+  private diving = false;
+  private orbitTimer = rand(2, 4.5);
+  private dashTimer = 0;
   hp: number;
   readonly maxHp: number;
   readonly speed: number;
@@ -45,6 +95,7 @@ export class Enemy {
     this.material = new THREE.MeshLambertMaterial({ color: this.baseColor, emissive: this.baseEmissive.clone() });
     this.mesh = new THREE.Mesh(ENEMY_GEOMETRY, this.material);
     this.mesh.scale.setScalar(this.targetScale * 0.2);
+    this.behavior = pickBehavior(type.id);
     this.syncMesh();
   }
 
@@ -56,6 +107,9 @@ export class Enemy {
     this.y = y;
     this.z = z;
     this.age = 0;
+    this.vx = this.vy = this.vz = 0;
+    this.diving = false;
+    this.dashTimer = 0;
     this.mesh.scale.setScalar(this.targetScale * 0.2);
     this.syncMesh();
   }
@@ -76,21 +130,33 @@ export class Enemy {
       this.mesh.scale.setScalar(this.targetScale);
     }
 
-    // Les ennemis foncent en ligne droite vers le tapis, hauteur comprise
-    const p = game.player;
-    const dx = p.x - this.x;
-    const dy = p.y - this.y;
-    const dz = p.z - this.z;
-    const dist = Math.hypot(dx, dy, dz) || 1;
-    this.x += (dx / dist) * this.speed * dt;
-    this.y += (dy / dist) * this.speed * dt;
-    this.z += (dz / dist) * this.speed * dt;
+    // Direction voulue selon le style de vol, puis pilotage inertiel + répulsion entre ennemis
+    const [wx, wy, wz, speedFactor] = this.desiredDirection(dt, game);
+    const target = this.speed * speedFactor;
+    const k = Math.min(1, (AGILITY[this.type.id] ?? 3) * dt);
+    this.vx += (wx * target - this.vx) * k + this.ax * dt;
+    this.vy += (wy * target - this.vy) * k + this.ay * dt;
+    this.vz += (wz * target - this.vz) * k + this.az * dt;
+
+    // Les poussées peuvent dépasser la vitesse de croisière, mais pas indéfiniment
+    const maxSpeed = this.speed * CFG.enemyMotion.maxSpeedFactor;
+    const v = Math.hypot(this.vx, this.vy, this.vz);
+    if (v > maxSpeed) {
+      const f = maxSpeed / v;
+      this.vx *= f; this.vy *= f; this.vz *= f;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.z += this.vz * dt;
 
     // Ne jamais passer sous le sol
     const minZ = game.terrain.heightAt(this.x, this.y) + CFG.spawner.minGroundClearance;
-    if (this.z < minZ) this.z = minZ;
+    if (this.z < minZ) {
+      this.z = minZ;
+      if (this.vz < 0) this.vz = 0;
+    }
 
-    this.mesh.rotation.z = Math.atan2(dy, dx);
+    this.mesh.rotation.z = Math.atan2(this.vy, this.vx);
 
     // Clignotement blanc quand l'ennemi encaisse un tir sans mourir
     if (this.flash > 0) {
@@ -99,6 +165,88 @@ export class Enemy {
       else this.material.emissive.copy(this.baseEmissive);
     }
     this.syncMesh();
+  }
+
+  /** Direction unitaire voulue (x, y, z) et facteur de vitesse */
+  private desiredDirection(dt: number, game: Game): [number, number, number, number] {
+    const p = game.player;
+    const dx = p.x - this.x;
+    const dy = p.y - this.y;
+    const dz = p.z - this.z;
+    const dist = Math.hypot(dx, dy, dz) || 1;
+    const flat = Math.hypot(dx, dy) || 1;
+    // Unitaire vers le tapis, et perpendiculaire horizontale (pour les écarts latéraux)
+    let ux = dx / dist;
+    let uy = dy / dist;
+    let uz = dz / dist;
+    const px = -dy / flat;
+    const py = dx / flat;
+    let speedFactor = 1;
+    const t = this.age;
+
+    switch (this.behavior) {
+      case 'seek': {
+        const w = 0.25 * Math.sin(t * 0.9 + this.wanderPhase);
+        ux += px * w; uy += py * w;
+        break;
+      }
+      case 'weave': {
+        // Le zigzag s'atténue à l'approche pour finir par toucher
+        const w = this.weaveAmp * Math.sin(t * this.weaveFreq * Math.PI + this.wanderPhase) * Math.min(1, dist / 800);
+        ux += px * w; uy += py * w;
+        break;
+      }
+      case 'flank': {
+        if (dist < 1100) this.diving = true;
+        if (!this.diving) {
+          // Vise un point sur le côté du tapis
+          const a = this.side * this.flankAngle;
+          const ox = -dx / flat;
+          const oy = -dy / flat;
+          const tx = p.x + (ox * Math.cos(a) - oy * Math.sin(a)) * 900 - this.x;
+          const ty = p.y + (ox * Math.sin(a) + oy * Math.cos(a)) * 900 - this.y;
+          const l = Math.hypot(tx, ty, dz) || 1;
+          ux = tx / l; uy = ty / l; uz = dz / l;
+          speedFactor = 1.15;
+        } else {
+          speedFactor = 1.3;
+        }
+        break;
+      }
+      case 'intercept': {
+        // Anticipe la position du tapis (plafonné pour ne pas viser trop loin)
+        const lead = Math.min(1.5, dist / Math.max(1, this.speed));
+        const tx = dx + p.vx * lead;
+        const ty = dy + p.vy * lead;
+        const tz = dz + p.vz * lead;
+        const l = Math.hypot(tx, ty, tz) || 1;
+        ux = tx / l; uy = ty / l; uz = tz / l;
+        break;
+      }
+      case 'orbit': {
+        if (this.dashTimer > 0) {
+          // Charge: droit sur le tapis, beaucoup plus vite
+          this.dashTimer -= dt;
+          speedFactor = 1.9;
+          if (this.dashTimer <= 0) this.orbitTimer = rand(2, 4);
+        } else {
+          // Tangente au cercle + rappel vers le rayon d'orbite
+          const radial = (flat - this.orbitRadius) / this.orbitRadius;
+          ux = px * this.side + (dx / flat) * radial * 2;
+          uy = py * this.side + (dy / flat) * radial * 2;
+          uz = dz / dist;
+          speedFactor = 1.2;
+          this.orbitTimer -= dt;
+          if (this.orbitTimer <= 0 && flat < this.orbitRadius * 1.5) this.dashTimer = rand(1, 1.6);
+        }
+        break;
+      }
+    }
+
+    // Ondulation verticale propre à chaque ennemi
+    uz += this.bobAmp * Math.sin(t * this.bobFreq * Math.PI * 2 + this.wanderPhase);
+    const l = Math.hypot(ux, uy, uz) || 1;
+    return [ux / l, uy / l, uz / l, speedFactor];
   }
 
   private syncMesh(): void {
@@ -122,6 +270,7 @@ export class EnemyManager {
   private schedule: Schedule = DEFAULT_SCHEDULE;
   private waveStates: WaveState[] = [];
   private recycleTimer = 0;
+  private readonly separation = new SeparationGrid();
 
   /** Appelé quand une vague démarre (bannière d'annonce) */
   onWaveStart: (wave: WaveEntry) => void = () => {};
@@ -143,6 +292,8 @@ export class EnemyManager {
       this.recycleTimer = 0;
       this.recycleDistant(game);
     }
+
+    this.separation.apply(this.list, CFG.enemyMotion);
 
     for (const enemy of this.list) {
       if (!enemy.alive) continue;
@@ -195,6 +346,15 @@ export class EnemyManager {
     const enemy = new Enemy(wave.type, scaling, x, y, z);
     this.list.push(enemy);
     this.group.add(enemy.mesh);
+  }
+
+  /** Fait apparaître un ennemi à un endroit précis (vagues des balises). Renvoie false si le plafond est atteint. */
+  spawnAt(type: EnemyType, scaling: Scaling, x: number, y: number, z: number): Enemy | null {
+    if (this.list.length >= CFG.spawner.maxEnemies) return null;
+    const enemy = new Enemy(type, scaling, x, y, z);
+    this.list.push(enemy);
+    this.group.add(enemy.mesh);
+    return enemy;
   }
 
   /** Position d'apparition: le plus souvent dans l'arc devant le joueur, à une hauteur tirée au hasard au-dessus du sol */

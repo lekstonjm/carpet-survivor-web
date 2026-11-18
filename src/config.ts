@@ -36,7 +36,6 @@ export const CFG = {
     pierceSpreadDeg: 10, // éventail des tirs multiples
     homingSearchRadius: 4000,
     homingTurnRateDeg: 270,
-    baseHomingLevel: 1, // tir guidé actif dès le départ (1 tir sur 5)
   },
 
   nova: {
@@ -51,6 +50,24 @@ export const CFG = {
     angularSpeedDeg: 200, // degrés par seconde
     hitRadius: 60, // tolérance de collision en plus du rayon de l'ennemi
     visualRadius: 38,
+  },
+
+  shrine: {
+    activationRadius: 450, // distance horizontale pour toucher la balise
+    defenseRange: 3500, // la balise se défend quand le tapis est plus près que ça (horizontalement)
+    firstWaveDelay: 1,
+    waveIntervalMin: 7,
+    waveIntervalMax: 11,
+    waveBaseCount: 2, // ennemis par vague = 2 + niveau du joueur
+    waveMaxCount: 12,
+    maxAlivePerShrine: 6, // + 2 par niveau
+    novaIntervalMin: 3, // chaque balise tire sa propre cadence de nova dans cette plage
+    novaIntervalMax: 7,
+    novaWarning: 0.9, // clignotement avant la nova
+    novaSpeed: 1600, // vitesse du front de l'onde
+    novaMaxRadius: 2400,
+    novaThickness: 150,
+    novaDamage: 35,
   },
 
   progression: {
@@ -69,9 +86,17 @@ export const CFG = {
     forwardHalfAngleDeg: 100,
     heightMin: 200,
     heightMax: 1500,
-    maxEnemies: 40,
+    maxEnemies: 60,
     minGroundClearance: 80,
     recycleInterval: 0.5,
+  },
+
+  enemyMotion: {
+    // Répulsion entre ennemis: accélération = strength / d² (d en uu), coupée au-delà de cutoff
+    strength: 4e8, // 16 000 uu/s² à 160 uu, 1 600 à 500
+    cutoff: 650,
+    maxAccel: 20000,
+    maxSpeedFactor: 2.2, // vitesse max (poussées comprises) en multiple de la vitesse de l'ennemi
   },
 
   threat: {

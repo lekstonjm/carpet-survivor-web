@@ -15,32 +15,41 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 ## Le tir
 
-- **Automatique**, droit devant le tapis, toutes les 0,5 s. Dégâts 1, vitesse 5000, portée 6000.
+- **Automatique**, toutes les 0,5 s. Dégâts 1, vitesse 5000, portée 6000.
+- **Tous les tirs sont guidés**: ils partent droit devant (en éventail avec Tirs multiples) puis se corrigent vers
+  l'ennemi le plus proche devant eux (270°/s, recherche à 4000).
 - Les bonus de cadence réduisent le délai, les bonus de dégâts multiplient les dégâts.
-- **Tir guidé, actif dès le départ** (ce n'est plus une compétence): un projectile supplémentaire (vert) tiré 1 fois
-  sur 5, qui se corrige vers l'ennemi le plus proche devant lui.
 
 ## Progression
 
-- Les bulles d'XP lâchées par les ennemis tués par un tir ou une nova sont aimantées dans le rayon de ramassage
+- Les bulles d'XP lâchées par les ennemis tués (tir, nova, satellite) sont aimantées dans le rayon de ramassage
   (400 de base).
-- Niveau suivant: 5 XP, puis ×1,35 à chaque niveau.
-- **À chaque niveau**, un bonus de base tiré au sort s'applique automatiquement (jamais deux fois de suite le même):
-  - Vol plus rapide +10 % · Tir rapide +12 % · Puissance +20 % · Aimant +15 %.
+- L'XP remplit une barre (5 XP, puis ×1,35 à chaque niveau) qui **se bloque une fois pleine**. Rien n'est gagné
+  automatiquement: on ne monte de niveau qu'en touchant une balise ouverte, ce qui vide la barre.
 
-## Autels et compétences
+## Balises
 
-- Des autels (pilier + faisceau lumineux) sont répartis dans le monde: environ 2,5 % des chunks, jamais à moins de
+- Des balises (pilier + faisceau lumineux) sont réparties dans le monde: environ 2,5 % des chunks, jamais à moins de
   2 chunks de l'origine, positions déterministes.
-- Traverser la zone d'un autel (450 uu horizontalement, quelle que soit l'altitude) ouvre un choix de 3 compétences
-  parmi 4, gratuit. L'autel s'éteint après usage; « Plus tard » ne le consomme pas.
-- Compétences (cumulables):
+- **Fermées (rouges)** tant que la barre d'XP n'est pas pleine, **ouvertes (bleues)** quand elle l'est.
+- Toucher une balise ouverte (450 uu horizontalement, quelle que soit l'altitude) ouvre un choix de 3 améliorations
+  tirées parmi les bonus de base et les compétences, et fait passer au niveau suivant. La balise s'éteint après
+  usage; « Plus tard » ne la consomme pas.
+- **Défense**: tant qu'elle n'a pas servi, une balise se défend quand le tapis est à moins de 3500 (horizontalement):
+  - **Vagues**: une première 1 s après l'approche, puis toutes les 7 à 11 s, de 2 + niveau du joueur ennemis
+    (12 au plus) apparus autour d'elle. Plus de Fast dès le niveau 2, des Tanks de plus en plus souvent (4 % par
+    niveau au-delà du premier, 30 % au plus). Plafond par balise: 6 + 2 × niveau ennemis en vie.
+  - **Nova**: chaque balise a sa propre cadence, tirée entre 3 et 7 s (±25 % à chaque fois). Le pilier clignote
+    0,9 s avant. L'onde est une sphère qui grandit à 1600 uu/s jusqu'à 2400: si son front passe sur le tapis, il
+    perd **35 PV**. La fuir ou la laisser passer avant d'entrer.
+- Améliorations proposées:
+  - Bonus de base: Vol plus rapide +10 % · Tir rapide +12 % · Puissance +20 % · Aimant +15 %.
   - **Tirs multiples**: +1 projectile en éventail (10° d'écart).
   - **Tirs perforants**: les tirs traversent 1 ennemi de plus.
-  - **Satellite**: une boule violette tourne autour du tapis (rayon 380, 200°/s, à son altitude) et détruit les
-    ennemis qu'elle touche, qui lâchent leur XP. Niveau +1: un satellite de plus, répartis régulièrement.
   - **Nova**: onde de choc autour du tapis toutes les 4 s (niveau +1: plus fréquente de 25 %, rayon +150), dégâts
     2 × niveau × bonus de dégâts, rayon de base 700.
+  - **Satellite**: une boule violette tourne autour du tapis (rayon 380, 200°/s, à son altitude) et détruit les
+    ennemis qu'elle touche, qui lâchent leur XP. Niveau +1: un satellite de plus, répartis régulièrement.
 
 ## Ennemis et vagues
 
@@ -60,9 +69,23 @@ Calendrier (secondes depuis le début):
 | 120 | Grunt | 3 toutes les 4 s | — |
 
 - **Difficulté** par minute de jeu: PV +60 %, dégâts +30 %, vitesse +5 %, XP +25 %.
-- Plafond global: 40 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
+- Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
 - Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
 - **Recyclage**: un ennemi à plus de 7000 du joueur est replacé devant lui (avec ses PV), jamais détruit.
+
+## Mouvement des ennemis
+
+- Vol inertiel: chaque ennemi pilote sa vitesse vers une direction voulue (réactivité Grunt 3, Fast 5, Tank 1,5).
+- **Styles de vol** tirés au hasard à l'apparition, avec des paramètres propres à chaque ennemi:
+  - *seek*: fonce sur le tapis en dérivant un peu;
+  - *weave*: zigzague de part et d'autre de la ligne droite (s'atténue à l'approche);
+  - *flank*: contourne par le côté (45 à 90°) puis plonge à 1100;
+  - *intercept*: vise la position future du tapis (anticipation de 1,5 s au plus);
+  - *orbit*: tourne autour du tapis (rayon 900 à 1500) puis charge à 1,9× sa vitesse.
+  Grunt: tous les styles · Fast: surtout weave, intercept, orbit · Tank: seek, weave, flank. Tous ondulent en altitude.
+- **Répulsion** entre ennemis: accélération 4·10⁸ / d² (d en uu, au moins la moyenne des rayons de collision),
+  coupée au-delà de 650 et plafonnée à 20 000 uu/s² par paire. Vitesse max, poussées comprises: 2,2× la vitesse.
+  Calcul sur une grille de cases de 650: chaque ennemi ne teste que ses voisins.
 
 ## Interface
 

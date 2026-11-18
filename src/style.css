@@ -91,6 +91,9 @@ html, body {
   overflow: hidden;
 }
 #xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #33a1ff, #7fe3ff); }
+/* Barre pleine: les balises sont ouvertes */
+#xp-fill.full { background: linear-gradient(90deg, #7fe3ff, #e8fbff); animation: xp-full 0.9s ease-in-out infinite alternate; }
+@keyframes xp-full { from { box-shadow: 0 0 4px #7fe3ff; } to { box-shadow: 0 0 14px #bff3ff; } }
 
 /* ---------- Indicateur de menace sur les bords de l'écran ---------- */
 .threat {
