@@ -17,6 +17,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 - **Automatique**, droit devant le tapis, toutes les 0,5 s. Dégâts 1, vitesse 5000, portée 6000.
 - Les bonus de cadence réduisent le délai, les bonus de dégâts multiplient les dégâts.
+- **Tir guidé, actif dès le départ** (ce n'est plus une compétence): un projectile supplémentaire (vert) tiré 1 fois
+  sur 5, qui se corrige vers l'ennemi le plus proche devant lui.
 
 ## Progression
 
@@ -35,8 +37,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 - Compétences (cumulables):
   - **Tirs multiples**: +1 projectile en éventail (10° d'écart).
   - **Tirs perforants**: les tirs traversent 1 ennemi de plus.
-  - **Tir guidé**: un projectile supplémentaire (vert) tiré 1 fois sur 5 (puis 4, 3, 2 aux niveaux suivants), qui se
-    corrige vers l'ennemi le plus proche devant lui.
+  - **Satellite**: une boule violette tourne autour du tapis (rayon 380, 200°/s, à son altitude) et détruit les
+    ennemis qu'elle touche, qui lâchent leur XP. Niveau +1: un satellite de plus, répartis régulièrement.
   - **Nova**: onde de choc autour du tapis toutes les 4 s (niveau +1: plus fréquente de 25 %, rayon +150), dégâts
     2 × niveau × bonus de dégâts, rayon de base 700.
 

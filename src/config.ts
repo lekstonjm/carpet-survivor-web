@@ -36,6 +36,7 @@ export const CFG = {
     pierceSpreadDeg: 10, // éventail des tirs multiples
     homingSearchRadius: 4000,
     homingTurnRateDeg: 270,
+    baseHomingLevel: 1, // tir guidé actif dès le départ (1 tir sur 5)
   },
 
   nova: {
@@ -43,6 +44,13 @@ export const CFG = {
     baseRadius: 700,
     radiusPerLevel: 150,
     baseDamage: 2,
+  },
+
+  satellite: {
+    orbitRadius: 380, // distance horizontale au centre du tapis
+    angularSpeedDeg: 200, // degrés par seconde
+    hitRadius: 60, // tolérance de collision en plus du rayon de l'ennemi
+    visualRadius: 38,
   },
 
   progression: {

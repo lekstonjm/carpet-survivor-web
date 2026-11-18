@@ -11,6 +11,7 @@ import { Orbs } from './orbs';
 import { Player } from './player';
 import { Progression } from './progression';
 import { Projectiles } from './projectiles';
+import { Satellites } from './satellites';
 import { Shrines } from './shrines';
 import { SKILLS, Stats, type Upgrade } from './stats';
 import { getScaling } from './waves';
@@ -47,6 +48,7 @@ export class Game {
   readonly player: Player;
   readonly enemies = new EnemyManager();
   readonly projectiles = new Projectiles();
+  readonly satellites = new Satellites();
   readonly orbs = new Orbs();
   readonly shrines: Shrines;
   readonly particles: Particles;
@@ -75,7 +77,7 @@ export class Game {
 
     const scene = gr.scene;
     scene.add(
-      this.terrain.group, this.enemies.group, this.projectiles.mesh, this.orbs.mesh,
+      this.terrain.group, this.enemies.group, this.projectiles.mesh, this.satellites.mesh, this.orbs.mesh,
       this.shrines.group, this.particles.points, this.player.object,
     );
 
@@ -95,6 +97,7 @@ export class Game {
     this.shrines.clear();
     this.enemies.clear();
     this.projectiles.clear();
+    this.satellites.clear();
     this.orbs.clear();
     this.particles.clear();
 
@@ -131,6 +134,7 @@ export class Game {
     this.projectiles.autoFire(dt, this);
     this.projectiles.update(dt, this);
     this.enemies.update(dt, this);
+    this.satellites.update(dt, this);
     this.orbs.update(dt, this);
     this.updateNova(dt);
     this.shrines.update(dt, this);

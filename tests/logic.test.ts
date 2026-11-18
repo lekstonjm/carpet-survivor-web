@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { Progression } from '../src/game/progression';
+import { satellitePositions } from '../src/game/satellites';
 import { SKILLS, Stats } from '../src/game/stats';
 import { DEFAULT_SCHEDULE, getScaling, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
@@ -117,16 +118,33 @@ describe('stats', () => {
     expect(s.cooldownMult).toBeCloseTo(0.8, 6);
   });
 
-  it('cumule les compétences et règle la fréquence du tir guidé', () => {
+  it('active le tir guidé dès le départ et règle sa fréquence', () => {
     const s = new Stats();
-    const homing = SKILLS.find((k) => k.id === 'homing')!;
-    expect(s.homing).toBe(0); // non débloqué: l'intervalle n'est pas utilisé
-    s.apply(homing);
+    expect(SKILLS.some((k) => k.id === 'homing')).toBe(false); // n'est plus une compétence d'autel
+    expect(s.homing).toBe(1);
     expect(s.homingInterval).toBe(5);
-    s.apply(homing);
-    expect(s.homingInterval).toBe(4);
-    for (let i = 0; i < 10; i++) s.apply(homing);
+    for (let i = 0; i < 10; i++) s.apply({ id: 'h', name: '', description: '', stat: 'homing', bonus: 1 });
     expect(s.homingInterval).toBe(2);
+  });
+
+  it('ajoute un satellite par niveau de la compétence', () => {
+    const s = new Stats();
+    const satellite = SKILLS.find((k) => k.id === 'satellite')!;
+    expect(s.satellite).toBe(0);
+    s.apply(satellite);
+    s.apply(satellite);
+    expect(s.satellite).toBe(2);
+    expect(SKILLS).toHaveLength(4);
+  });
+});
+
+describe('satellites', () => {
+  it('répartit les satellites régulièrement sur l’orbite', () => {
+    const pos = satellitePositions(4, 0, 100, 200, 380);
+    expect(pos).toHaveLength(4);
+    for (const [x, y] of pos) expect(Math.hypot(x - 100, y - 200)).toBeCloseTo(380, 6);
+    expect(pos[0][0]).toBeCloseTo(480, 6);
+    expect(pos[2][0]).toBeCloseTo(-280, 6); // à l'opposé du premier
   });
 });
 
