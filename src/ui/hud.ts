@@ -50,6 +50,7 @@ export class Hud {
   setLevel(level: number, xpPercent: number): void {
     this.levelEl.textContent = `Niv. ${level}`;
     this.xpFill.style.width = `${(xpPercent * 100).toFixed(1)}%`;
+    this.xpFill.classList.toggle('full', xpPercent >= 1);
   }
 
   setHp(hp: number, maxHp: number): void {
@@ -123,7 +124,7 @@ export class Hud {
     });
   }
 
-  /** Écran de choix (autel). Appelle onPick avec l'amélioration choisie, ou onSkip. */
+  /** Écran de choix (balise). Appelle onPick avec l'amélioration choisie, ou onSkip. */
   showChoices(title: string, options: Upgrade[], onPick: (u: Upgrade) => void, onSkip: () => void): void {
     el('choice-title').textContent = title;
     const list = el('choice-list');

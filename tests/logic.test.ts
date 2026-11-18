@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
+import { pickBehavior } from '../src/game/enemies';
 import { Progression } from '../src/game/progression';
 import { satellitePositions } from '../src/game/satellites';
-import { SKILLS, Stats } from '../src/game/stats';
+import { SeparationGrid } from '../src/game/separation';
+import { novaFrontHits, shrineWave } from '../src/game/shrines';
+import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
 import { DEFAULT_SCHEDULE, getScaling, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
 
@@ -81,30 +84,26 @@ describe('terrain', () => {
 });
 
 describe('progression', () => {
-  it('monte de niveau avec une XP croissante et un bonus par niveau', () => {
-    const p = new Progression(mulberry32(1));
+  it('remplit la barre sans monter de niveau tout seul', () => {
+    const p = new Progression();
     expect(p.xpToNext).toBe(5);
-    expect(p.addXp(4)).toHaveLength(0);
-    expect(p.addXp(1)).toHaveLength(1);
+    expect(p.addXp(4)).toBe(false);
+    expect(p.addXp(30)).toBe(true); // vient de se remplir
+    expect(p.full).toBe(true);
+    expect(p.xp).toBe(5); // plafonnée
+    expect(p.level).toBe(1);
+    expect(p.addXp(10)).toBe(false); // déjà pleine
+  });
+
+  it('ne passe de niveau qu’à une balise, barre pleine', () => {
+    const p = new Progression();
+    p.consume();
+    expect(p.level).toBe(1); // barre pas pleine: rien
+    p.addXp(5);
+    p.consume();
     expect(p.level).toBe(2);
+    expect(p.xp).toBe(0);
     expect(p.xpToNext).toBeCloseTo(5 * 1.35, 6);
-  });
-
-  it('enchaîne plusieurs niveaux d’un coup', () => {
-    const p = new Progression(mulberry32(2));
-    const gained = p.addXp(30);
-    expect(gained.length).toBeGreaterThanOrEqual(3);
-    expect(p.level).toBe(1 + gained.length);
-  });
-
-  it('ne tire jamais deux fois de suite le même bonus', () => {
-    const p = new Progression(mulberry32(3));
-    let last = '';
-    for (let i = 0; i < 300; i++) {
-      const [bonus] = p.addXp(p.xpToNext);
-      expect(bonus.id).not.toBe(last);
-      last = bonus.id;
-    }
   });
 });
 
@@ -118,13 +117,10 @@ describe('stats', () => {
     expect(s.cooldownMult).toBeCloseTo(0.8, 6);
   });
 
-  it('active le tir guidé dès le départ et règle sa fréquence', () => {
-    const s = new Stats();
-    expect(SKILLS.some((k) => k.id === 'homing')).toBe(false); // n'est plus une compétence d'autel
-    expect(s.homing).toBe(1);
-    expect(s.homingInterval).toBe(5);
-    for (let i = 0; i < 10; i++) s.apply({ id: 'h', name: '', description: '', stat: 'homing', bonus: 1 });
-    expect(s.homingInterval).toBe(2);
+  it('propose bonus de base et compétences aux balises, sans tir guidé', () => {
+    expect(SHRINE_POOL).toHaveLength(BASE_BONUSES.length + SKILLS.length);
+    expect(SHRINE_POOL.some((k) => k.id === 'homing')).toBe(false);
+    expect(new Set(SHRINE_POOL.map((k) => k.id)).size).toBe(SHRINE_POOL.length);
   });
 
   it('ajoute un satellite par niveau de la compétence', () => {
@@ -134,7 +130,69 @@ describe('stats', () => {
     s.apply(satellite);
     s.apply(satellite);
     expect(s.satellite).toBe(2);
-    expect(SKILLS).toHaveLength(4);
+  });
+});
+
+describe('balises', () => {
+  it('envoie des vagues plus grosses avec le niveau, plafonnées', () => {
+    expect(shrineWave(1, mulberry32(1))).toHaveLength(3);
+    expect(shrineWave(5, mulberry32(1))).toHaveLength(7);
+    expect(shrineWave(50, mulberry32(1))).toHaveLength(CFG.shrine.waveMaxCount);
+    // pas de tank au niveau 1
+    expect(shrineWave(1, mulberry32(4)).some((t) => t.id === 'tank')).toBe(false);
+  });
+
+  it('touche le tapis quand le front de la nova passe sur lui', () => {
+    expect(novaFrontHits(1000, 980, 1010, 50)).toBe(true);
+    expect(novaFrontHits(1000, 500, 520, 50)).toBe(false); // pas encore arrivée
+    expect(novaFrontHits(1000, 1300, 1320, 50)).toBe(false); // déjà passée
+    expect(novaFrontHits(1000, 900, 1100, 0)).toBe(true); // grand pas (image lente): pas de trou
+  });
+});
+
+describe('ennemis', () => {
+  it('se repoussent en 1/d², symétriquement, et pas au-delà de la portée', () => {
+    const body = (x: number) => ({ x, y: 0, z: 0, ax: 0, ay: 0, az: 0, hitRadius: 10 });
+    const params = { strength: 1e6, cutoff: 500, maxAccel: 1e9 };
+    const grid = new SeparationGrid();
+    const near = [body(0), body(100)];
+    grid.apply(near, params);
+    expect(near[0].ax).toBeCloseTo(-100, 6); // 1e6 / 100²
+    expect(near[1].ax).toBeCloseTo(100, 6);
+    const closer = [body(0), body(50)];
+    grid.apply(closer, params);
+    expect(closer[1].ax).toBeCloseTo(400, 6); // 4x plus fort à mi-distance
+    const far = [body(0), body(600)];
+    grid.apply(far, params);
+    expect(far[0].ax).toBe(0);
+  });
+
+  it('donne le même résultat que le calcul de toutes les paires', () => {
+    const rnd = mulberry32(9);
+    const bodies = Array.from({ length: 80 }, () => ({
+      x: (rnd() - 0.5) * 4000, y: (rnd() - 0.5) * 4000, z: rnd() * 1000, ax: 0, ay: 0, az: 0, hitRadius: 60,
+    }));
+    const params = { strength: 4e8, cutoff: 650, maxAccel: 20000 };
+    new SeparationGrid().apply(bodies, params);
+    for (const a of bodies) {
+      let ax = 0;
+      for (const b of bodies) {
+        if (a === b) continue;
+        const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        if (d >= params.cutoff) continue;
+        const eff = Math.max(d, 60);
+        ax += ((a.x - b.x) / d) * Math.min(params.maxAccel, params.strength / (eff * eff));
+      }
+      expect(a.ax).toBeCloseTo(ax, 3);
+    }
+  });
+
+  it('varie les styles de vol', () => {
+    const rnd = mulberry32(5);
+    const seen = new Set(Array.from({ length: 200 }, () => pickBehavior('grunt', rnd)));
+    expect(seen.size).toBe(5);
+    const tanks = new Set(Array.from({ length: 200 }, () => pickBehavior('tank', rnd)));
+    expect(tanks.has('orbit')).toBe(false);
   });
 });
 

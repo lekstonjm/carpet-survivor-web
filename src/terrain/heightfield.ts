@@ -106,7 +106,7 @@ export interface ShrineSite {
 }
 
 /**
- * Autel éventuel d'un chunk. Déterministe: un même chunk donne toujours le même résultat, donc le monde
+ * Balise éventuelle d'un chunk. Déterministe: un même chunk donne toujours le même résultat, donc le monde
  * reste cohérent quand on s'éloigne puis qu'on revient.
  */
 export function shrineForChunk(cx: number, cy: number): ShrineSite | null {

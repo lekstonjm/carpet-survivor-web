@@ -31,7 +31,7 @@ Stack: TypeScript, Vite, Three.js (rendu WebGL2 avec bloom), Vitest.
 ```
 src/config.ts            valeurs de jeu et réglages de qualité
 src/terrain/             bruit du terrain (pur, testé) et chunks Three.js
-src/game/                règles: joueur, ennemis et vagues, tirs, XP, autels, stats
+src/game/                règles: joueur, ennemis et vagues, tirs, XP, balises, stats
 src/render/              scène, caméra, bloom, particules
 src/ui/                  HUD en HTML/CSS, commandes tactiles et clavier
 tests/                   tests de la logique pure
