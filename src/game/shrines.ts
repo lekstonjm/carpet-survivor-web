@@ -5,7 +5,7 @@ import { hdrBoost } from '../render/hdr';
 import { shrineForChunk, type ShrineSite } from '../terrain/heightfield';
 import type { Enemy } from './enemies';
 import type { Game } from './game';
-import { FAST, GRUNT, TANK, getScaling, type EnemyType } from './waves';
+import { BOMBER, FAST, GRUNT, TANK, getScaling, type EnemyType } from './waves';
 
 const OPEN_COLOR = new THREE.Color(0.3, 0.8, 1.0);
 const CLOSED_COLOR = new THREE.Color(1.0, 0.04, 0.02);
@@ -23,10 +23,14 @@ export function shrineWave(level: number, random: () => number = Math.random): E
   const count = Math.min(c.waveMaxCount, c.waveBaseCount + level);
   const tankChance = Math.min(0.3, 0.04 * (level - 1));
   const fastChance = level >= 2 ? 0.35 : 0.15;
+  const bomberChance = level >= 2 ? 0.12 : 0;
   const out: EnemyType[] = [];
   for (let i = 0; i < count; i++) {
     const r = random();
-    out.push(r < tankChance ? TANK : r < tankChance + fastChance ? FAST : GRUNT);
+    if (r < tankChance) out.push(TANK);
+    else if (r < tankChance + bomberChance) out.push(BOMBER);
+    else if (r < tankChance + bomberChance + fastChance) out.push(FAST);
+    else out.push(GRUNT);
   }
   return out;
 }

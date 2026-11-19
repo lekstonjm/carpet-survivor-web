@@ -73,7 +73,7 @@ export const CFG = {
   progression: {
     baseXpToLevel: 5,
     xpGrowth: 1.35,
-    basePickupRadius: 400,
+    basePickupRadius: 800,
     orbAttractSpeed: 1800,
     orbCollectDistance: 150,
   },
@@ -93,12 +93,26 @@ export const CFG = {
 
   enemyMotion: {
     // Répulsion par impulsions: sous triggerGap (entre surfaces), chaque ennemi reçoit un coup de vitesse opposé
-    triggerGap: 120,
-    impulse: 1400, // uu/s à la limite du seuil
-    closeBoost: 1.8, // jusqu'à 1,8× quand ils se touchent
+    triggerGap: 160,
+    impulse: 2400, // uu/s à la limite du seuil
+    closeBoost: 2.2, // jusqu'à 2,2× quand ils se touchent
     cooldown: 0.35, // un ennemi éjecté ne peut l'être de nouveau qu'après ce délai
-    cellSize: 400, // ≥ triggerGap + 2 × rayon du Tank (124)
-    maxSpeedFactor: 3, // vitesse max (éjections comprises) en multiple de la vitesse de l'ennemi
+    cellSize: 420, // ≥ triggerGap + 2 × rayon du Tank (124)
+    maxSpeedFactor: 4, // vitesse max (éjections comprises) en multiple de la vitesse de l'ennemi
+  },
+
+  bomber: {
+    fuseRange: 500, // s'amorce à cette distance du tapis
+    fuseTime: 0.7, // clignote puis explose
+    radius: 550, // rayon de l'explosion
+    enemyDamage: 6, // dégâts aux autres ennemis (réaction en chaîne entre Bombers)
+  },
+
+  arc: {
+    range: 1100, // deux Arcs plus proches que ça sont reliés par un arc électrique
+    hitRadius: 45, // épaisseur dangereuse de l'arc, en plus du rayon du tapis
+    tick: 0.25, // un choc toutes les 0,25 s tant que le tapis touche un arc
+    cohesion: 650, // distance au-delà de laquelle un Arc se rapproche de son partenaire
   },
 
   threat: {

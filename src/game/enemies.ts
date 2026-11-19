@@ -26,10 +26,12 @@ const BEHAVIOR_WEIGHTS: Record<string, [Behavior, number][]> = {
   grunt: [['seek', 2], ['weave', 3], ['flank', 2], ['intercept', 2], ['orbit', 1]],
   fast: [['weave', 3], ['intercept', 3], ['orbit', 3], ['flank', 1]],
   tank: [['seek', 3], ['weave', 2], ['flank', 2]],
+  bomber: [['intercept', 3], ['seek', 2], ['weave', 2]],
+  arc: [['flank', 2], ['weave', 2], ['orbit', 2], ['seek', 1]],
 };
 
 /** Réactivité: plus elle est haute, plus l'ennemi change vite de direction */
-const AGILITY: Record<string, number> = { grunt: 3, fast: 5, tank: 1.5 };
+const AGILITY: Record<string, number> = { grunt: 3, fast: 5, tank: 1.5, bomber: 3.5, arc: 3 };
 
 export function pickBehavior(typeId: string, random: () => number = Math.random): Behavior {
   const table = BEHAVIOR_WEIGHTS[typeId] ?? BEHAVIOR_WEIGHTS.grunt;
@@ -49,6 +51,10 @@ export class Enemy implements Body {
   vz = 0;
   kickCooldown = 0;
   readonly behavior: Behavior;
+  /** Arcs: l'autre ennemi de la paire, qu'il essaie de garder à portée */
+  partner: Enemy | null = null;
+  /** Bombers: temps restant avant l'explosion (< 0: pas amorcé) */
+  fuse = -1;
   // Paramètres tirés au hasard: deux ennemis du même style ne volent pas pareil
   private readonly side = Math.random() < 0.5 ? -1 : 1;
   private readonly weaveFreq = rand(1.2, 2.6);
@@ -109,6 +115,8 @@ export class Enemy implements Body {
     this.vx = this.vy = this.vz = 0;
     this.diving = false;
     this.dashTimer = 0;
+    this.fuse = -1;
+    this.material.emissive.copy(this.baseEmissive);
     this.mesh.scale.setScalar(this.targetScale * 0.2);
     this.syncMesh();
   }
@@ -129,8 +137,44 @@ export class Enemy implements Body {
       this.mesh.scale.setScalar(this.targetScale);
     }
 
+    // Bomber: s'amorce près du tapis, ralentit, clignote puis explose
+    if (this.type.explosive) {
+      const p = game.player;
+      if (this.fuse < 0 && Math.hypot(p.x - this.x, p.y - this.y, p.z - this.z) < CFG.bomber.fuseRange) {
+        this.fuse = CFG.bomber.fuseTime;
+      }
+      if (this.fuse >= 0) {
+        this.fuse -= dt;
+        const on = Math.sin(this.fuse * 40) > 0;
+        this.material.emissive.setRGB(on ? 1 : 0.4, on ? 1 : 0.1, on ? 1 : 0);
+        this.mesh.scale.setScalar(this.targetScale * (1 + 0.25 * (1 - this.fuse / CFG.bomber.fuseTime)));
+        if (this.fuse <= 0) {
+          game.detonate(this);
+          return;
+        }
+      }
+    }
+
     // Direction voulue selon le style de vol, puis pilotage inertiel (qui amortit aussi les éjections entre ennemis)
-    const [wx, wy, wz, speedFactor] = this.desiredDirection(dt, game);
+    let [wx, wy, wz, speedFactor] = this.desiredDirection(dt, game);
+    if (this.fuse >= 0) speedFactor *= 0.35;
+    // Arcs: garder son partenaire à portée pour que l'arc électrique tienne
+    if (this.partner) {
+      if (!this.partner.alive) {
+        this.partner = null;
+      } else {
+        const tx = this.partner.x - this.x;
+        const ty = this.partner.y - this.y;
+        const tz = this.partner.z - this.z;
+        const d = Math.hypot(tx, ty, tz) || 1;
+        const pull = d > CFG.arc.cohesion ? 0.9 : 0;
+        if (pull > 0) {
+          wx += (tx / d) * pull; wy += (ty / d) * pull; wz += (tz / d) * pull;
+          const l = Math.hypot(wx, wy, wz) || 1;
+          wx /= l; wy /= l; wz /= l;
+        }
+      }
+    }
     const target = this.speed * speedFactor;
     const k = Math.min(1, (AGILITY[this.type.id] ?? 3) * dt);
     this.vx += (wx * target - this.vx) * k;
@@ -158,7 +202,7 @@ export class Enemy implements Body {
     this.mesh.rotation.z = Math.atan2(this.vy, this.vx);
 
     // Clignotement blanc quand l'ennemi encaisse un tir sans mourir
-    if (this.flash > 0) {
+    if (this.flash > 0 && this.fuse < 0) {
       this.flash -= dt;
       if (this.flash > 0) this.material.emissive.setRGB(1, 1, 1);
       else this.material.emissive.copy(this.baseEmissive);
@@ -301,11 +345,16 @@ export class EnemyManager {
     for (const enemy of this.list) {
       if (!enemy.alive) continue;
       enemy.update(dt, game);
-      // Contact avec le tapis: dégâts, et l'ennemi disparaît sans laisser d'XP
+      if (!enemy.alive) continue; // un Bomber vient d'exploser
+      // Contact avec le tapis: dégâts, et l'ennemi disparaît sans laisser d'XP (un Bomber explose)
       const d = Math.hypot(game.player.x - enemy.x, game.player.y - enemy.y, game.player.z - enemy.z);
       if (d < enemy.hitRadius + game.player.radius) {
-        game.damagePlayer(enemy.damage);
-        game.killEnemy(enemy, false);
+        if (enemy.type.explosive) {
+          game.detonate(enemy);
+        } else {
+          game.damagePlayer(enemy.damage);
+          game.killEnemy(enemy, false);
+        }
       }
     }
     this.sweepDead();
@@ -346,9 +395,20 @@ export class EnemyManager {
     if (wave.maxAlive > 0 && this.count(wave.type.id) >= wave.maxAlive) return;
 
     const [x, y, z] = this.spawnLocation(wave.type, game);
-    const enemy = new Enemy(wave.type, scaling, x, y, z);
-    this.list.push(enemy);
-    this.group.add(enemy.mesh);
+    const enemy = this.spawnAt(wave.type, scaling, x, y, z);
+    if (!enemy || !wave.pairs) return;
+
+    // Deuxième ennemi de la paire, à côté du premier, perpendiculairement à la direction du tapis
+    const p = game.player;
+    const flat = Math.hypot(p.x - x, p.y - y) || 1;
+    const gap = CFG.arc.cohesion * 0.8;
+    const x2 = x - ((p.y - y) / flat) * gap;
+    const y2 = y + ((p.x - x) / flat) * gap;
+    const mate = this.spawnAt(wave.type, scaling, x2, y2, Math.max(z, game.terrain.heightAt(x2, y2) + 200));
+    if (mate) {
+      enemy.partner = mate;
+      mate.partner = enemy;
+    }
   }
 
   /** Fait apparaître un ennemi à un endroit précis (vagues des balises). Renvoie false si le plafond est atteint. */

@@ -7,6 +7,7 @@ import { Terrain } from '../terrain/terrain';
 import type { Hud } from '../ui/hud';
 import type { Input } from '../ui/input';
 import { EnemyManager, type Enemy } from './enemies';
+import { Arcs } from './arcs';
 import { Orbs } from './orbs';
 import { Player } from './player';
 import { Progression } from './progression';
@@ -49,6 +50,7 @@ export class Game {
   readonly enemies = new EnemyManager();
   readonly projectiles = new Projectiles();
   readonly satellites = new Satellites();
+  readonly arcs = new Arcs();
   readonly orbs = new Orbs();
   readonly shrines: Shrines;
   readonly particles: Particles;
@@ -77,7 +79,7 @@ export class Game {
 
     const scene = gr.scene;
     scene.add(
-      this.terrain.group, this.enemies.group, this.projectiles.mesh, this.satellites.mesh, this.orbs.mesh,
+      this.terrain.group, this.enemies.group, this.projectiles.mesh, this.satellites.mesh, this.arcs.mesh, this.orbs.mesh,
       this.shrines.group, this.particles.points, this.player.object,
     );
 
@@ -98,6 +100,7 @@ export class Game {
     this.enemies.clear();
     this.projectiles.clear();
     this.satellites.clear();
+    this.arcs.clear();
     this.orbs.clear();
     this.particles.clear();
 
@@ -135,6 +138,7 @@ export class Game {
     this.projectiles.update(dt, this);
     this.enemies.update(dt, this);
     this.satellites.update(dt, this);
+    this.arcs.update(dt, this);
     this.orbs.update(dt, this);
     this.updateNova(dt);
     this.shrines.update(dt, this);
@@ -172,6 +176,34 @@ export class Game {
     const size = enemy.type.scale;
     this.particles.burst(enemy.x, enemy.y, enemy.z, enemy.color, 16, 600 * size, 90 * size, 0.55);
     if (dropXp) this.orbs.spawn(enemy.x, enemy.y, enemy.z, enemy.xp);
+    // Un Bomber abattu explose aussi, mais sans blesser le tapis: seulement les ennemis autour
+    if (enemy.type.explosive) this.explode(enemy, false);
+  }
+
+  /** Un Bomber se fait exploser (mèche ou contact): l'explosion blesse le tapis s'il est dans le rayon */
+  detonate(enemy: Enemy): void {
+    if (!enemy.alive) return;
+    enemy.alive = false;
+    this.explode(enemy, true);
+  }
+
+  private explode(enemy: Enemy, hurtsPlayer: boolean): void {
+    const b = CFG.bomber;
+    const color: [number, number, number] = [1, 0.5, 0.1];
+    this.particles.burst(enemy.x, enemy.y, enemy.z, color, 40, 1400, 140, 0.7, 8);
+    this.particles.ring(enemy.x, enemy.y, enemy.z, color, 48, b.radius * 2.9, 120, 0.45);
+
+    const p = this.player;
+    if (hurtsPlayer && Math.hypot(p.x - enemy.x, p.y - enemy.y, p.z - enemy.z) <= b.radius + p.radius) {
+      this.damagePlayer(enemy.damage);
+    }
+    // Réaction en chaîne: les ennemis dans le rayon encaissent (et les Bombers qui meurent explosent à leur tour)
+    for (const other of [...this.enemies.list]) {
+      if (!other.alive) continue;
+      if (Math.hypot(other.x - enemy.x, other.y - enemy.y, other.z - enemy.z) <= b.radius + other.hitRadius) {
+        this.hitEnemy(other, b.enemyDamage, other.x, other.y, other.z, color);
+      }
+    }
   }
 
   damagePlayer(amount: number): void {

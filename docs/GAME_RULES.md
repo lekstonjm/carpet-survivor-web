@@ -23,7 +23,7 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 ## Progression
 
 - Les bulles d'XP lâchées par les ennemis tués (tir, nova, satellite) sont aimantées dans le rayon de ramassage
-  (400 de base).
+  (800 de base).
 - L'XP remplit une barre (5 XP, puis ×1,35 à chaque niveau) qui **se bloque une fois pleine**. Rien n'est gagné
   automatiquement: on ne monte de niveau qu'en touchant une balise ouverte, ce qui vide la barre.
 
@@ -37,7 +37,7 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   usage; « Plus tard » ne la consomme pas.
 - **Défense**: tant qu'elle n'a pas servi, une balise se défend quand le tapis est à moins de 3500 (horizontalement):
   - **Vagues**: une première 1 s après l'approche, puis toutes les 7 à 11 s, de 2 + niveau du joueur ennemis
-    (12 au plus) apparus autour d'elle. Plus de Fast dès le niveau 2, des Tanks de plus en plus souvent (4 % par
+    (12 au plus) apparus autour d'elle. Plus de Fast dès le niveau 2, des Bombers (12 %) dès le niveau 2, des Tanks de plus en plus souvent (4 % par
     niveau au-delà du premier, 30 % au plus). Plafond par balise: 6 + 2 × niveau ennemis en vie.
   - **Nova**: chaque balise a sa propre cadence, tirée entre 3 et 7 s (±25 % à chaque fois). Le pilier clignote
     0,9 s avant. L'onde est une sphère qui grandit à 1600 uu/s jusqu'à 2400: si son front passe sur le tapis, il
@@ -55,9 +55,11 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 | Type | PV | Vitesse | Dégâts | XP | Taille | Hauteur d'apparition |
 |---|---|---|---|---|---|---|
-| Grunt (rouge) | 1 | 900 | 10 | 1 | 1 | 200 – 1500 |
-| Fast (jaune) | 1 | 1500 | 5 | 1 | 0,6 | 100 – 600 |
-| Tank (violet) | 5 | 560 | 25 | 5 | 2 | 800 – 1800 |
+| Grunt (rouge) | 1 | 1150 | 10 | 1 | 1 | 200 – 1500 |
+| Fast (jaune) | 1 | 1900 | 5 | 1 | 0,6 | 100 – 600 |
+| Tank (violet) | 5 | 720 | 25 | 5 | 2 | 800 – 1800 |
+| Bomber (orange) | 2 | 1250 | 30 (explosion) | 2 | 0,9 | 200 – 1200 |
+| Arc (cyan) | 3 | 1000 | 8 (contact et par choc d'arc) | 2 | 0,8 | 300 – 1200 |
 
 Calendrier (secondes depuis le début):
 
@@ -67,10 +69,19 @@ Calendrier (secondes depuis le début):
 | 45 | Fast | 1 toutes les 3 s | — |
 | 90 | Tank | 1 toutes les 8 s | 3 en vie |
 | 120 | Grunt | 3 toutes les 4 s | — |
+| 30 | Bomber | 1 toutes les 5 s | 4 en vie |
+| 60 | Arc (par paire) | 1 paire toutes les 10 s | 6 en vie |
 
 - **Difficulté** par minute de jeu: PV +60 %, dégâts +30 %, vitesse +5 %, XP +25 %.
 - Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
 - Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
+- **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout
+  de suite s'il touche le tapis: 30 × difficulté au tapis s'il est à moins de 550. Abattu par le joueur (tir, nova,
+  satellite...), il explose aussi mais **sans blesser le tapis**. Dans les deux cas, l'explosion inflige 6 aux ennemis
+  dans le rayon: les Bombers voisins explosent à leur tour (réaction en chaîne).
+- **Arc**: apparaît par paire, côte à côte, et se rapproche de son partenaire s'il s'en éloigne à plus de 650. Deux
+  Arcs à moins de 1100 l'un de l'autre sont reliés par un arc électrique; le traverser électrocute le tapis
+  (un choc de 8 × difficulté toutes les 0,25 s, épaisseur dangereuse 45 + rayon du tapis).
 - **Recyclage**: un ennemi à plus de 7000 du joueur est replacé devant lui (avec ses PV), jamais détruit.
 
 ## Mouvement des ennemis
@@ -82,11 +93,12 @@ Calendrier (secondes depuis le début):
   - *flank*: contourne par le côté (45 à 90°) puis plonge à 1100;
   - *intercept*: vise la position future du tapis (anticipation de 1,5 s au plus);
   - *orbit*: tourne autour du tapis (rayon 900 à 1500) puis charge à 1,9× sa vitesse.
-  Grunt: tous les styles · Fast: surtout weave, intercept, orbit · Tank: seek, weave, flank. Tous ondulent en altitude.
+  Grunt: tous les styles · Fast: surtout weave, intercept, orbit · Tank: seek, weave, flank ·
+  Bomber: surtout intercept · Arc: flank, weave, orbit, seek. Tous ondulent en altitude.
 - **Répulsion par impulsions**: rien tant que deux ennemis sont à distance; dès que l'écart entre leurs surfaces passe
-  sous 120, chacun reçoit un coup de vitesse opposé de 1400 uu/s (jusqu'à 1,8× s'ils se touchent), avec une gerbe
+  sous 160, chacun reçoit un coup de vitesse opposé de 2400 uu/s (jusqu'à 2,2× s'ils se touchent), avec une gerbe
   d'étincelles. Le pilotage amortit ensuite le coup (rebond sec). Un ennemi éjecté ne peut l'être de nouveau qu'après
-  0,35 s. Vitesse max, éjections comprises: 3× la vitesse de l'ennemi. Calcul sur une grille de cases de 400:
+  0,35 s. Vitesse max, éjections comprises: 4× la vitesse de l'ennemi. Calcul sur une grille de cases de 420:
   chaque ennemi ne teste que ses voisins.
 
 ## Interface
