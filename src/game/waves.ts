@@ -44,14 +44,14 @@ export interface Schedule {
 }
 
 export const GRUNT: EnemyType = {
-  id: 'grunt', name: 'Grunt', color: [0.9, 0.2, 0.15], hp: 1, speed: 650, damage: 10, xp: 1, scale: 1,
+  id: 'grunt', name: 'Grunt', color: [0.9, 0.2, 0.15], hp: 1, speed: 900, damage: 10, xp: 1, scale: 1,
 };
 export const FAST: EnemyType = {
-  id: 'fast', name: 'Fast', color: [0.95, 0.8, 0.1], hp: 1, speed: 1100, damage: 5, xp: 1, scale: 0.6,
+  id: 'fast', name: 'Fast', color: [0.95, 0.8, 0.1], hp: 1, speed: 1500, damage: 5, xp: 1, scale: 0.6,
   heightMin: 100, heightMax: 600,
 };
 export const TANK: EnemyType = {
-  id: 'tank', name: 'Tank', color: [0.5, 0.2, 0.8], hp: 5, speed: 400, damage: 25, xp: 5, scale: 2,
+  id: 'tank', name: 'Tank', color: [0.5, 0.2, 0.8], hp: 5, speed: 560, damage: 25, xp: 5, scale: 2,
   heightMin: 800, heightMax: 1800,
 };
 

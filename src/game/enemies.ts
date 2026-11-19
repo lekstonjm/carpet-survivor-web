@@ -10,6 +10,7 @@ import {
 
 const ENEMY_GEOMETRY = new THREE.BoxGeometry(100, 100, 100);
 const SPAWN_POP_DURATION = 0.35;
+const KICK_COLOR: [number, number, number] = [1, 0.85, 0.6];
 
 /**
  * Styles de vol, tirés au hasard à l'apparition de chaque ennemi:
@@ -46,9 +47,7 @@ export class Enemy implements Body {
   vx = 0;
   vy = 0;
   vz = 0;
-  ax = 0;
-  ay = 0;
-  az = 0;
+  kickCooldown = 0;
   readonly behavior: Behavior;
   // Paramètres tirés au hasard: deux ennemis du même style ne volent pas pareil
   private readonly side = Math.random() < 0.5 ? -1 : 1;
@@ -130,15 +129,15 @@ export class Enemy implements Body {
       this.mesh.scale.setScalar(this.targetScale);
     }
 
-    // Direction voulue selon le style de vol, puis pilotage inertiel + répulsion entre ennemis
+    // Direction voulue selon le style de vol, puis pilotage inertiel (qui amortit aussi les éjections entre ennemis)
     const [wx, wy, wz, speedFactor] = this.desiredDirection(dt, game);
     const target = this.speed * speedFactor;
     const k = Math.min(1, (AGILITY[this.type.id] ?? 3) * dt);
-    this.vx += (wx * target - this.vx) * k + this.ax * dt;
-    this.vy += (wy * target - this.vy) * k + this.ay * dt;
-    this.vz += (wz * target - this.vz) * k + this.az * dt;
+    this.vx += (wx * target - this.vx) * k;
+    this.vy += (wy * target - this.vy) * k;
+    this.vz += (wz * target - this.vz) * k;
 
-    // Les poussées peuvent dépasser la vitesse de croisière, mais pas indéfiniment
+    // Les éjections peuvent dépasser la vitesse de croisière, mais pas indéfiniment
     const maxSpeed = this.speed * CFG.enemyMotion.maxSpeedFactor;
     const v = Math.hypot(this.vx, this.vy, this.vz);
     if (v > maxSpeed) {
@@ -293,7 +292,11 @@ export class EnemyManager {
       this.recycleDistant(game);
     }
 
-    this.separation.apply(this.list, CFG.enemyMotion);
+    // Répulsion par impulsions, avec une gerbe d'étincelles au point de contact (limitée par image)
+    let sparks = 0;
+    this.separation.apply(this.list, CFG.enemyMotion, dt, (x, y, z) => {
+      if (sparks++ < 6) game.particles.burst(x, y, z, KICK_COLOR, 6, 500, 50, 0.25);
+    });
 
     for (const enemy of this.list) {
       if (!enemy.alive) continue;

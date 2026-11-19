@@ -55,9 +55,9 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 | Type | PV | Vitesse | Dégâts | XP | Taille | Hauteur d'apparition |
 |---|---|---|---|---|---|---|
-| Grunt (rouge) | 1 | 650 | 10 | 1 | 1 | 200 – 1500 |
-| Fast (jaune) | 1 | 1100 | 5 | 1 | 0,6 | 100 – 600 |
-| Tank (violet) | 5 | 400 | 25 | 5 | 2 | 800 – 1800 |
+| Grunt (rouge) | 1 | 900 | 10 | 1 | 1 | 200 – 1500 |
+| Fast (jaune) | 1 | 1500 | 5 | 1 | 0,6 | 100 – 600 |
+| Tank (violet) | 5 | 560 | 25 | 5 | 2 | 800 – 1800 |
 
 Calendrier (secondes depuis le début):
 
@@ -83,9 +83,11 @@ Calendrier (secondes depuis le début):
   - *intercept*: vise la position future du tapis (anticipation de 1,5 s au plus);
   - *orbit*: tourne autour du tapis (rayon 900 à 1500) puis charge à 1,9× sa vitesse.
   Grunt: tous les styles · Fast: surtout weave, intercept, orbit · Tank: seek, weave, flank. Tous ondulent en altitude.
-- **Répulsion** entre ennemis: accélération 4·10⁸ / d² (d en uu, au moins la moyenne des rayons de collision),
-  coupée au-delà de 650 et plafonnée à 20 000 uu/s² par paire. Vitesse max, poussées comprises: 2,2× la vitesse.
-  Calcul sur une grille de cases de 650: chaque ennemi ne teste que ses voisins.
+- **Répulsion par impulsions**: rien tant que deux ennemis sont à distance; dès que l'écart entre leurs surfaces passe
+  sous 120, chacun reçoit un coup de vitesse opposé de 1400 uu/s (jusqu'à 1,8× s'ils se touchent), avec une gerbe
+  d'étincelles. Le pilotage amortit ensuite le coup (rebond sec). Un ennemi éjecté ne peut l'être de nouveau qu'après
+  0,35 s. Vitesse max, éjections comprises: 3× la vitesse de l'ennemi. Calcul sur une grille de cases de 400:
+  chaque ennemi ne teste que ses voisins.
 
 ## Interface
 
