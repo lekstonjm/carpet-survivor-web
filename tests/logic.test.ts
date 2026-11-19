@@ -151,40 +151,54 @@ describe('balises', () => {
 });
 
 describe('ennemis', () => {
-  it('se repoussent en 1/d², symétriquement, et pas au-delà de la portée', () => {
-    const body = (x: number) => ({ x, y: 0, z: 0, ax: 0, ay: 0, az: 0, hitRadius: 10 });
-    const params = { strength: 1e6, cutoff: 500, maxAccel: 1e9 };
+  it('ne s’éjectent que sous le seuil, avec un coup plus fort au contact', () => {
+    const body = (x: number) => ({ x, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hitRadius: 50, kickCooldown: 0 });
+    const params = { triggerGap: 100, impulse: 1000, closeBoost: 2, cooldown: 0.3, cellSize: 400 };
     const grid = new SeparationGrid();
-    const near = [body(0), body(100)];
-    grid.apply(near, params);
-    expect(near[0].ax).toBeCloseTo(-100, 6); // 1e6 / 100²
-    expect(near[1].ax).toBeCloseTo(100, 6);
-    const closer = [body(0), body(50)];
-    grid.apply(closer, params);
-    expect(closer[1].ax).toBeCloseTo(400, 6); // 4x plus fort à mi-distance
-    const far = [body(0), body(600)];
-    grid.apply(far, params);
-    expect(far[0].ax).toBe(0);
+
+    const far = [body(0), body(201)]; // surfaces à 101 > seuil de 100
+    expect(grid.apply(far, params, 0.016)).toBe(0);
+    expect(far[0].vx).toBe(0);
+
+    const edge = [body(0), body(199)]; // juste sous le seuil: coup de base, symétrique
+    expect(grid.apply(edge, params, 0.016)).toBe(1);
+    expect(edge[0].vx).toBeCloseTo(-1000 * (1 + 1 / 100), 6);
+    expect(edge[1].vx).toBeCloseTo(-edge[0].vx, 6);
+
+    const touching = [body(0), body(100)]; // surfaces en contact: coup doublé
+    grid.apply(touching, params, 0.016);
+    expect(touching[1].vx).toBeCloseTo(2000, 6);
   });
 
-  it('donne le même résultat que le calcul de toutes les paires', () => {
+  it('attend la fin du délai avant de rééjecter la même paire', () => {
+    const body = (x: number) => ({ x, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hitRadius: 50, kickCooldown: 0 });
+    const params = { triggerGap: 100, impulse: 1000, closeBoost: 2, cooldown: 0.3, cellSize: 400 };
+    const grid = new SeparationGrid();
+    const pair = [body(0), body(150)];
+    expect(grid.apply(pair, params, 0.1)).toBe(1);
+    expect(grid.apply(pair, params, 0.1)).toBe(0); // reste 0,2 s
+    expect(grid.apply(pair, params, 0.1)).toBe(0); // reste 0,1 s
+    expect(grid.apply(pair, params, 0.15)).toBe(1);
+  });
+
+  it('trouve les mêmes paires que le calcul de toutes les paires', () => {
     const rnd = mulberry32(9);
-    const bodies = Array.from({ length: 80 }, () => ({
-      x: (rnd() - 0.5) * 4000, y: (rnd() - 0.5) * 4000, z: rnd() * 1000, ax: 0, ay: 0, az: 0, hitRadius: 60,
+    const bodies = Array.from({ length: 120 }, () => ({
+      x: (rnd() - 0.5) * 3000, y: (rnd() - 0.5) * 3000, z: rnd() * 300,
+      vx: 0, vy: 0, vz: 0, hitRadius: 30 + rnd() * 94, kickCooldown: 0,
     }));
-    const params = { strength: 4e8, cutoff: 650, maxAccel: 20000 };
-    new SeparationGrid().apply(bodies, params);
-    for (const a of bodies) {
-      let ax = 0;
-      for (const b of bodies) {
-        if (a === b) continue;
-        const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-        if (d >= params.cutoff) continue;
-        const eff = Math.max(d, 60);
-        ax += ((a.x - b.x) / d) * Math.min(params.maxAccel, params.strength / (eff * eff));
+    const params = { ...CFG.enemyMotion };
+    let expected = 0;
+    for (let i = 0; i < bodies.length; i++) {
+      for (let j = i + 1; j < bodies.length; j++) {
+        const a = bodies[i];
+        const b = bodies[j];
+        if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < a.hitRadius + b.hitRadius + params.triggerGap) expected++;
       }
-      expect(a.ax).toBeCloseTo(ax, 3);
     }
+    // Délai nul: chaque paire sous le seuil donne une impulsion, aucune n'est ratée par la grille
+    expect(new SeparationGrid().apply(bodies, { ...params, cooldown: 0 }, 0.016)).toBe(expected);
+    expect(expected).toBeGreaterThan(5);
   });
 
   it('varie les styles de vol', () => {

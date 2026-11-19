@@ -92,11 +92,13 @@ export const CFG = {
   },
 
   enemyMotion: {
-    // Répulsion entre ennemis: accélération = strength / d² (d en uu), coupée au-delà de cutoff
-    strength: 4e8, // 16 000 uu/s² à 160 uu, 1 600 à 500
-    cutoff: 650,
-    maxAccel: 20000,
-    maxSpeedFactor: 2.2, // vitesse max (poussées comprises) en multiple de la vitesse de l'ennemi
+    // Répulsion par impulsions: sous triggerGap (entre surfaces), chaque ennemi reçoit un coup de vitesse opposé
+    triggerGap: 120,
+    impulse: 1400, // uu/s à la limite du seuil
+    closeBoost: 1.8, // jusqu'à 1,8× quand ils se touchent
+    cooldown: 0.35, // un ennemi éjecté ne peut l'être de nouveau qu'après ce délai
+    cellSize: 400, // ≥ triggerGap + 2 × rayon du Tank (124)
+    maxSpeedFactor: 3, // vitesse max (éjections comprises) en multiple de la vitesse de l'ennemi
   },
 
   threat: {
