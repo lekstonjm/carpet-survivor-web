@@ -24,7 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # Pas de « cache: npm »: sur un exécuteur auto-hébergé, ~/.npm reste déjà sur la machine d'un run à
+          # l'autre; l'envoyer chez GitHub à chaque run coûtait ~2 min et des écritures inutiles sur la carte SD.
 
       - run: npm ci
       - run: npm run typecheck
