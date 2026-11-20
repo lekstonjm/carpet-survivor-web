@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
+import { findArcPairs } from '../src/game/arcs';
 import { pickBehavior } from '../src/game/enemies';
 import { Progression } from '../src/game/progression';
 import { satellitePositions } from '../src/game/satellites';
 import { SeparationGrid } from '../src/game/separation';
 import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
-import { DEFAULT_SCHEDULE, getScaling, isWaveActive } from '../src/game/waves';
+import { ARC, BOMBER, DEFAULT_SCHEDULE, getScaling, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
 
 describe('terrain', () => {
@@ -207,6 +208,34 @@ describe('ennemis', () => {
     expect(seen.size).toBe(5);
     const tanks = new Set(Array.from({ length: 200 }, () => pickBehavior('tank', rnd)));
     expect(tanks.has('orbit')).toBe(false);
+  });
+});
+
+describe('ennemis spéciaux', () => {
+  it('relie les Arcs proches deux à deux, pas ceux trop loin', () => {
+    const p = (x: number, y = 0) => ({ x, y, z: 0 });
+    expect(findArcPairs([p(0), p(500), p(5000)], 1100)).toEqual([[0, 1]]);
+    expect(findArcPairs([p(0), p(500), p(900)], 1100)).toEqual([[0, 1], [0, 2], [1, 2]]);
+    expect(findArcPairs([p(0)], 1100)).toEqual([]);
+  });
+
+  it('fait entrer Bombers et Arcs (par paires) dans le calendrier', () => {
+    const bomber = DEFAULT_SCHEDULE.waves.find((w) => w.type === BOMBER)!;
+    const arc = DEFAULT_SCHEDULE.waves.find((w) => w.type === ARC)!;
+    expect(BOMBER.explosive).toBe(true);
+    expect(ARC.electric).toBe(true);
+    expect(isWaveActive(bomber, 29)).toBe(false);
+    expect(isWaveActive(bomber, 30)).toBe(true);
+    expect(arc.pairs).toBe(true);
+    expect(isWaveActive(arc, 60)).toBe(true);
+  });
+
+  it('met des Bombers dans les vagues des balises à partir du niveau 2', () => {
+    const rnd = mulberry32(3);
+    const level1 = Array.from({ length: 50 }, () => shrineWave(1, rnd)).flat();
+    const level3 = Array.from({ length: 50 }, () => shrineWave(3, rnd)).flat();
+    expect(level1.some((t) => t.id === 'bomber')).toBe(false);
+    expect(level3.some((t) => t.id === 'bomber')).toBe(true);
   });
 });
 
