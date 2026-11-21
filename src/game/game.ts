@@ -197,11 +197,13 @@ export class Game {
     if (hurtsPlayer && Math.hypot(p.x - enemy.x, p.y - enemy.y, p.z - enemy.z) <= b.radius + p.radius) {
       this.damagePlayer(enemy.damage);
     }
-    // Réaction en chaîne: les ennemis dans le rayon encaissent (et les Bombers qui meurent explosent à leur tour)
+    // Réaction en chaîne: les ennemis dans le rayon encaissent (et les Bombers qui meurent explosent à leur tour).
+    // Ces morts-là ne lâchent pas de bulle d'XP: seuls les coups du joueur en rapportent.
     for (const other of [...this.enemies.list]) {
       if (!other.alive) continue;
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y, other.z - enemy.z) <= b.radius + other.hitRadius) {
-        this.hitEnemy(other, b.enemyDamage, other.x, other.y, other.z, color);
+        this.particles.burst(other.x, other.y, other.z, color, 8, 350, 70, 0.35);
+        if (other.takeDamage(b.enemyDamage)) this.killEnemy(other, false);
       }
     }
   }

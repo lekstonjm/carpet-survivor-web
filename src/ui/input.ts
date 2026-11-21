@@ -118,8 +118,9 @@ export class Input {
     const clamp1 = (v: number): number => Math.max(-1, Math.min(1, v));
     return {
       forward: clamp1(this.left.y + this.axis(['KeyW'], ['KeyS'])),
-      strafe: clamp1(this.left.x + this.axis(['KeyD'], ['KeyA'])),
-      turn: clamp1(this.right.x + this.axis(['ArrowRight', 'KeyE'], ['ArrowLeft', 'KeyQ'])),
+      // Stick gauche: avancer/reculer et tourner (comme une voiture); stick droit: glisser et monter/descendre
+      turn: clamp1(this.left.x + this.axis(['KeyD'], ['KeyA'])),
+      strafe: clamp1(this.right.x + this.axis(['ArrowRight', 'KeyE'], ['ArrowLeft', 'KeyQ'])),
       rise: clamp1(this.right.y + this.axis(['ArrowUp', 'Space'], ['ArrowDown', 'ShiftLeft'])),
     };
   }

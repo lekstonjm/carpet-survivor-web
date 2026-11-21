@@ -60,6 +60,20 @@ export class Arcs {
     const pairs = findArcPairs(nodes, c.range).slice(0, MAX_ARCS);
     this.count = pairs.length;
 
+    // Les autres ennemis qui traversent un arc sont grillés (sans bulle d'XP)
+    for (const [i, j] of pairs) {
+      const a = nodes[i];
+      const b = nodes[j];
+      for (const e of game.enemies.list) {
+        if (!e.alive || e.type.electric) continue;
+        const r = segmentPointDistance(a.x, a.y, a.z, b.x, b.y, b.z, e.x, e.y, e.z);
+        if (r.dist <= c.hitRadius + e.hitRadius) {
+          game.particles.burst(e.x, e.y, e.z, COLOR, 12, 700, 60, 0.4, 8);
+          game.killEnemy(e, false);
+        }
+      }
+    }
+
     const p = game.player;
     let touching: Enemy | null = null;
     let v = 0;
