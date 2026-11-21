@@ -9,7 +9,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 ## Le tapis
 
 - Vol inertiel: vitesse max 2000, accélération 2000, décélération 1500.
-- Commandes: stick gauche = avancer/reculer et tourner, stick droit = glisser et monter/descendre.
+- Commandes: un stick pour avancer/reculer et tourner (à droite par défaut, réglable sur l'écran d'accueil et
+  mémorisé), l'autre pour glisser et monter/descendre.
 - Altitude **relative au relief**: entre 100 et 2000 au-dessus du sol (jamais sous le sol).
 - 100 PV. Un contact avec un ennemi inflige ses dégâts et détruit l'ennemi (sans XP).
 

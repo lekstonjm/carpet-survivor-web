@@ -17,6 +17,22 @@ const input = new Input(stage);
 const game = new Game(renderer, hud, input, quality);
 hud.onStart(() => game.start());
 
+// Réglage de l'écran d'accueil: de quel côté sont le gaz et la direction
+const handButton = document.getElementById('btn-hand');
+const helpDrive = document.getElementById('help-drive');
+const helpOther = document.getElementById('help-other');
+function showHand(): void {
+  const right = input.driveHand === 'right';
+  if (handButton) handButton.textContent = `Gaz et direction : à ${right ? 'droite' : 'gauche'}`;
+  if (helpDrive) helpDrive.innerHTML = `<b>Stick ${right ? 'droit' : 'gauche'}</b> : avancer / reculer / tourner`;
+  if (helpOther) helpOther.innerHTML = `<b>Stick ${right ? 'gauche' : 'droit'}</b> : glisser / monter / descendre`;
+}
+handButton?.addEventListener('click', () => {
+  input.driveHand = input.driveHand === 'right' ? 'left' : 'right';
+  showHand();
+});
+showHand();
+
 // Boucle de jeu: pas de temps plafonné pour qu'un onglet en veille ne provoque pas de saut
 let last = performance.now();
 function loop(now: number): void {

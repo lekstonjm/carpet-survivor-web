@@ -188,6 +188,7 @@ button {
 button.primary { background: var(--gold); font-weight: 800; font-size: 20px; width: 100%; }
 button.secondary { background: transparent; color: #fff7e6; border: 1px solid rgba(255, 255, 255, 0.35); margin-top: 12px; width: 100%; }
 button:active { transform: scale(0.98); }
+button.hand { margin: 0 0 12px; font-size: 15px; }
 
 #choice-list { display: flex; flex-direction: column; gap: 10px; }
 .choice {

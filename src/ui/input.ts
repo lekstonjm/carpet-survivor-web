@@ -11,6 +11,18 @@ interface StickState {
 }
 
 const STICK_RADIUS = 60; // pixels de course du stick
+const HAND_KEY = 'carpet-survivor-drive-hand';
+
+/** Côté du stick « gaz et direction » (avancer/reculer et tourner); l'autre stick glisse et règle l'altitude */
+export type DriveHand = 'left' | 'right';
+
+function loadHand(): DriveHand {
+  try {
+    return localStorage.getItem(HAND_KEY) === 'left' ? 'left' : 'right';
+  } catch {
+    return 'right';
+  }
+}
 
 function createStick(parent: HTMLElement, right: boolean): StickState {
   const el = document.createElement('div');
@@ -24,13 +36,27 @@ function createStick(parent: HTMLElement, right: boolean): StickState {
 }
 
 /**
- * Commandes: deux sticks virtuels flottants (moitié gauche = déplacement, moitié droite = direction et altitude)
- * et le clavier pour le bureau. Les deux sources sont fusionnées.
+ * Commandes: deux sticks virtuels flottants, un par moitié d'écran. L'un fait avancer/reculer et tourner
+ * (gaz et direction), l'autre glisser et monter/descendre; le côté du premier se règle (droitier par défaut).
+ * Le clavier fonctionne en même temps sur ordinateur.
  */
 export class Input {
   private readonly left: StickState;
   private readonly right: StickState;
   private readonly keys = new Set<string>();
+  /** Côté du stick gaz et direction, mémorisé d'une partie à l'autre */
+  private hand: DriveHand = loadHand();
+
+  get driveHand(): DriveHand { return this.hand; }
+
+  set driveHand(hand: DriveHand) {
+    this.hand = hand;
+    try {
+      localStorage.setItem(HAND_KEY, hand);
+    } catch {
+      // stockage indisponible (navigation privée): le réglage vaut pour cette session
+    }
+  }
 
   constructor(private readonly surface: HTMLElement) {
     this.left = createStick(surface, false);
@@ -116,12 +142,14 @@ export class Input {
   /** Position physique des touches: WASD fonctionne aussi sur AZERTY (ZQSD) */
   read(): MoveInput {
     const clamp1 = (v: number): number => Math.max(-1, Math.min(1, v));
+    // Stick de conduite: avancer/reculer et tourner (comme une voiture); l'autre: glisser et monter/descendre
+    const drive = this.hand === 'right' ? this.right : this.left;
+    const other = this.hand === 'right' ? this.left : this.right;
     return {
-      forward: clamp1(this.left.y + this.axis(['KeyW'], ['KeyS'])),
-      // Stick gauche: avancer/reculer et tourner (comme une voiture); stick droit: glisser et monter/descendre
-      turn: clamp1(this.left.x + this.axis(['KeyD'], ['KeyA'])),
-      strafe: clamp1(this.right.x + this.axis(['ArrowRight', 'KeyE'], ['ArrowLeft', 'KeyQ'])),
-      rise: clamp1(this.right.y + this.axis(['ArrowUp', 'Space'], ['ArrowDown', 'ShiftLeft'])),
+      forward: clamp1(drive.y + this.axis(['KeyW'], ['KeyS'])),
+      turn: clamp1(drive.x + this.axis(['KeyD'], ['KeyA'])),
+      strafe: clamp1(other.x + this.axis(['ArrowRight', 'KeyE'], ['ArrowLeft', 'KeyQ'])),
+      rise: clamp1(other.y + this.axis(['ArrowUp', 'Space'], ['ArrowDown', 'ShiftLeft'])),
     };
   }
 }
