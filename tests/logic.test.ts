@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { findArcPairs } from '../src/game/arcs';
-import { pickBehavior } from '../src/game/enemies';
+import { pickBehavior, waveInterval } from '../src/game/enemies';
 import { Progression } from '../src/game/progression';
 import { satellitePositions } from '../src/game/satellites';
 import { SeparationGrid } from '../src/game/separation';
@@ -257,6 +257,16 @@ describe('vagues', () => {
     expect(t60.health).toBeCloseTo(1.6, 6);
     expect(t60.damage).toBeCloseTo(1.3, 6);
     expect(t60.xp).toBeCloseTo(1.25, 6);
+  });
+
+  it('raréfie les anciens ennemis à chaque nouvelle vague', () => {
+    const waves = DEFAULT_SCHEDULE.waves;
+    const grunt = waves[0]; // dès 5 s, toutes les 1,5 s
+    expect(waveInterval(grunt, waves, 10)).toBeCloseTo(1.5, 6);
+    expect(waveInterval(grunt, waves, 35)).toBeCloseTo(1.5 * 1.6, 6); // Bomber lancé
+    expect(waveInterval(grunt, waves, 200)).toBeCloseTo(1.5 * (1 + 0.6 * 5), 6); // 5 vagues plus récentes
+    const lastGrunt = waves.find((w) => w.start === 120)!;
+    expect(waveInterval(lastGrunt, waves, 200)).toBeCloseTo(lastGrunt.interval, 6); // la plus récente garde son rythme
   });
 
   it('active les vagues selon leur plage de temps', () => {

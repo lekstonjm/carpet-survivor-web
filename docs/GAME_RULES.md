@@ -9,7 +9,7 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 ## Le tapis
 
 - Vol inertiel: vitesse max 2000, accélération 2000, décélération 1500.
-- Commandes: avancer/reculer, glisser, tourner, monter/descendre.
+- Commandes: stick gauche = avancer/reculer et tourner, stick droit = glisser et monter/descendre.
 - Altitude **relative au relief**: entre 100 et 2000 au-dessus du sol (jamais sous le sol).
 - 100 PV. Un contact avec un ennemi inflige ses dégâts et détruit l'ennemi (sans XP).
 
@@ -22,8 +22,11 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 ## Progression
 
-- Les bulles d'XP lâchées par les ennemis tués (tir, nova, satellite) sont aimantées dans le rayon de ramassage
-  (800 de base).
+- Seuls les coups du joueur (tir, nova, satellite) font lâcher une bulle d'XP; les ennemis tués par une explosion
+  ou un arc électrique n'en lâchent pas.
+- Les bulles **tombent au sol** et s'y posent, puis **s'éteignent au bout de 8 s** (elles clignotent les 2,5
+  dernières secondes): il faut aller les chercher, même au milieu des ennemis. Dans le rayon de ramassage (800 de
+  base), elles sont aimantées et ne s'éteignent plus.
 - L'XP remplit une barre (5 XP, puis ×1,35 à chaque niveau) qui **se bloque une fois pleine**. Rien n'est gagné
   automatiquement: on ne monte de niveau qu'en touchant une balise ouverte, ce qui vide la barre.
 
@@ -72,16 +75,20 @@ Calendrier (secondes depuis le début):
 | 30 | Bomber | 1 toutes les 5 s | 4 en vie |
 | 60 | Arc (par paire) | 1 paire toutes les 10 s | 6 en vie |
 
+- **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
+  allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
+  (les Grunts du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).
 - **Difficulté** par minute de jeu: PV +60 %, dégâts +30 %, vitesse +5 %, XP +25 %.
 - Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
 - Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
 - **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout
   de suite s'il touche le tapis: 30 × difficulté au tapis s'il est à moins de 550. Abattu par le joueur (tir, nova,
   satellite...), il explose aussi mais **sans blesser le tapis**. Dans les deux cas, l'explosion inflige 6 aux ennemis
-  dans le rayon: les Bombers voisins explosent à leur tour (réaction en chaîne).
+  dans le rayon: les Bombers voisins explosent à leur tour (réaction en chaîne). Ces victimes ne lâchent pas d'XP.
 - **Arc**: apparaît par paire, côte à côte, et se rapproche de son partenaire s'il s'en éloigne à plus de 650. Deux
   Arcs à moins de 1100 l'un de l'autre sont reliés par un arc électrique; le traverser électrocute le tapis
-  (un choc de 8 × difficulté toutes les 0,25 s, épaisseur dangereuse 45 + rayon du tapis).
+  (un choc de 8 × difficulté toutes les 0,25 s, épaisseur dangereuse 45 + rayon du tapis). Les autres ennemis qui
+  traversent un arc sont grillés, sans lâcher d'XP.
 - **Recyclage**: un ennemi à plus de 7000 du joueur est replacé devant lui (avec ses PV), jamais détruit.
 
 ## Mouvement des ennemis
@@ -96,9 +103,9 @@ Calendrier (secondes depuis le début):
   Grunt: tous les styles · Fast: surtout weave, intercept, orbit · Tank: seek, weave, flank ·
   Bomber: surtout intercept · Arc: flank, weave, orbit, seek. Tous ondulent en altitude.
 - **Répulsion par impulsions**: rien tant que deux ennemis sont à distance; dès que l'écart entre leurs surfaces passe
-  sous 160, chacun reçoit un coup de vitesse opposé de 2400 uu/s (jusqu'à 2,2× s'ils se touchent), avec une gerbe
+  sous 160, chacun reçoit un coup de vitesse opposé de 3000 uu/s (jusqu'à 2,5× s'ils se touchent), avec une gerbe
   d'étincelles. Le pilotage amortit ensuite le coup (rebond sec). Un ennemi éjecté ne peut l'être de nouveau qu'après
-  0,35 s. Vitesse max, éjections comprises: 4× la vitesse de l'ennemi. Calcul sur une grille de cases de 420:
+  0,35 s. Vitesse max, éjections comprises: 5× la vitesse de l'ennemi. Calcul sur une grille de cases de 420:
   chaque ennemi ne teste que ses voisins.
 
 ## Interface

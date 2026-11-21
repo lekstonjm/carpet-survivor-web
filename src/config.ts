@@ -76,6 +76,9 @@ export const CFG = {
     basePickupRadius: 800,
     orbAttractSpeed: 1800,
     orbCollectDistance: 150,
+    orbGravity: 2500, // les bulles tombent au sol
+    orbRestHeight: 40, // hauteur de repos au-dessus du sol
+    orbLifetime: 8, // secondes avant extinction (si elles ne sont pas aimantées)
   },
 
   spawner: {
@@ -94,11 +97,16 @@ export const CFG = {
   enemyMotion: {
     // Répulsion par impulsions: sous triggerGap (entre surfaces), chaque ennemi reçoit un coup de vitesse opposé
     triggerGap: 160,
-    impulse: 2400, // uu/s à la limite du seuil
-    closeBoost: 2.2, // jusqu'à 2,2× quand ils se touchent
+    impulse: 3000, // uu/s à la limite du seuil
+    closeBoost: 2.5, // jusqu'à 2,5× quand ils se touchent
     cooldown: 0.35, // un ennemi éjecté ne peut l'être de nouveau qu'après ce délai
     cellSize: 420, // ≥ triggerGap + 2 × rayon du Tank (124)
-    maxSpeedFactor: 4, // vitesse max (éjections comprises) en multiple de la vitesse de l'ennemi
+    maxSpeedFactor: 5, // vitesse max (éjections comprises) en multiple de la vitesse de l'ennemi
+  },
+
+  waves: {
+    openingBurst: 3, // groupes lâchés d'un coup quand une vague démarre
+    fadePerNewWave: 0.6, // chaque vague plus récente déjà lancée allonge l'intervalle des anciennes de 60 %
   },
 
   bomber: {

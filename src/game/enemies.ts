@@ -301,6 +301,16 @@ export class Enemy implements Body {
   }
 }
 
+/**
+ * Intervalle effectif d'une vague: chaque vague plus récente déjà lancée le rallonge, pour que les anciens ennemis
+ * se raréfient quand de nouveaux arrivent (fonction pure, testée).
+ */
+export function waveInterval(wave: WaveEntry, waves: readonly WaveEntry[], now: number): number {
+  let newer = 0;
+  for (const w of waves) if (w.start > wave.start && isWaveActive(w, now)) newer++;
+  return Math.max(wave.interval, 0.05) * (1 + CFG.waves.fadePerNewWave * newer);
+}
+
 interface WaveState {
   nextSpawn: number;
   announced: boolean;
@@ -381,11 +391,15 @@ export class EnemyManager {
         if (!state.announced) {
           state.announced = true;
           this.onWaveStart(wave);
+          // Vague marquée: une salve d'ouverture en plus du premier groupe
+          for (let g = 1; g < CFG.waves.openingBurst; g++) {
+            for (let k = 0; k < wave.perInterval; k++) this.spawn(wave, scaling, game);
+          }
         }
       }
       if (now >= state.nextSpawn) {
         for (let k = 0; k < wave.perInterval; k++) this.spawn(wave, scaling, game);
-        state.nextSpawn = now + Math.max(wave.interval, 0.05);
+        state.nextSpawn = now + waveInterval(wave, waves, now);
       }
     });
   }

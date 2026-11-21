@@ -7,13 +7,18 @@ interface Orb {
   x: number;
   y: number;
   z: number;
+  vz: number;
   value: number;
   age: number;
 }
 
 const CAPACITY = 400;
+const orbBlinkTime = 2.5;
 
-/** Bulles d'XP lâchées par les ennemis: aimantées par le joueur dans son rayon de ramassage */
+/**
+ * Bulles d'XP lâchées par les ennemis: elles tombent au sol et s'éteignent au bout de quelques secondes (il faut aller
+ * les chercher, même au milieu des ennemis). Aimantées par le joueur dans son rayon de ramassage.
+ */
 export class Orbs {
   readonly mesh: THREE.InstancedMesh;
   private list: Orb[] = [];
@@ -39,13 +44,14 @@ export class Orbs {
       this.list[0].value += value;
       return;
     }
-    this.list.push({ x, y, z, value, age: 0 });
+    this.list.push({ x, y, z, vz: 0, value, age: 0 });
   }
 
   update(dt: number, game: Game): void {
     const p = game.player;
     const pickupRadius = game.stats.pickupRadius;
     const collect = CFG.progression.orbCollectDistance;
+    const { orbGravity, orbLifetime, orbRestHeight } = CFG.progression;
 
     let write = 0;
     for (let i = 0; i < this.list.length; i++) {
@@ -62,10 +68,26 @@ export class Orbs {
         continue; // bulle consommée
       }
       if (dist <= pickupRadius) {
+        // Aimantée: elle file vers le tapis (et ne peut plus s'éteindre en route)
         const step = Math.min(CFG.progression.orbAttractSpeed * dt, dist);
         orb.x += (dx / dist) * step;
         orb.y += (dy / dist) * step;
         orb.z += (dz / dist) * step;
+        orb.vz = 0;
+      } else {
+        if (orb.age >= orbLifetime) {
+          game.particles.burst(orb.x, orb.y, orb.z, [0.25, 0.7, 1.1], 5, 200, 30, 0.3, 3);
+          continue; // éteinte
+        }
+        // Chute jusqu'au sol
+        const ground = game.terrain.heightAt(orb.x, orb.y) + orbRestHeight;
+        if (orb.z > ground) {
+          orb.vz -= orbGravity * dt;
+          orb.z = Math.max(ground, orb.z + orb.vz * dt);
+        } else {
+          orb.z = ground;
+          orb.vz = 0;
+        }
       }
       this.list[write++] = orb;
     }
@@ -75,7 +97,10 @@ export class Orbs {
     for (let i = 0; i < this.list.length; i++) {
       const orb = this.list[i];
       const pulse = 1 + 0.18 * Math.sin(orb.age * 8 + i);
-      const size = (26 + Math.min(orb.value, 6) * 4) * pulse;
+      // Clignote de plus en plus vite avant de s'éteindre
+      const left = orbLifetime - orb.age;
+      const blink = left < orbBlinkTime && Math.sin(orb.age * (14 + 30 * (1 - left / orbBlinkTime))) < 0 ? 0.35 : 1;
+      const size = (26 + Math.min(orb.value, 6) * 4) * pulse * blink;
       this.matrix.makeScale(size, size, size);
       this.matrix.setPosition(orb.x, orb.y, orb.z);
       this.mesh.setMatrixAt(i, this.matrix);
