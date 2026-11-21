@@ -39,13 +39,14 @@
       <div id="overlay-start" class="overlay">
         <div class="panel">
           <h1>Carpet Survivor</h1>
-          <p class="sub">Pilote ton tapis volant, survis aux vagues, trouve les autels.</p>
+          <p class="sub">Pilote ton tapis volant, survis aux vagues, remplis ta barre et touche les balises.</p>
           <ul class="help">
-            <li><b>Stick gauche</b> : avancer / reculer / tourner</li>
-            <li><b>Stick droit</b> : glisser / monter / descendre</li>
-            <li>Le tapis tire tout seul, droit devant</li>
-            <li class="desktop-only">Clavier : <b>WASD</b> bouger, <b>← →</b> tourner, <b>↑ ↓</b> altitude</li>
+            <li id="help-drive"><b>Stick droit</b> : avancer / reculer / tourner</li>
+            <li id="help-other"><b>Stick gauche</b> : glisser / monter / descendre</li>
+            <li>Le tapis tire tout seul, ses tirs sont guidés</li>
+            <li class="desktop-only">Clavier : <b>W S</b> avancer, <b>A D</b> tourner, <b>← →</b> glisser, <b>↑ ↓</b> altitude</li>
           </ul>
+          <button id="btn-hand" class="secondary hand">Gaz et direction : à droite</button>
           <button id="btn-start" class="primary">Jouer</button>
           <p class="best" id="best"></p>
         </div>
@@ -68,5 +69,11 @@
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
+    <!-- Téléphone tenu en portrait: le jeu se met en pause et demande de tourner l'écran -->
+    <div id="rotate-hint" class="rotate-hint" aria-live="polite">
+      <div class="phone" aria-hidden="true"></div>
+      <p>Tourne ton téléphone</p>
+      <p class="sub">Le jeu se joue en paysage, un pouce sur chaque moitié de l'écran.</p>
+    </div>
   </body>
 </html>

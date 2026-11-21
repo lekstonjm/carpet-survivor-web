@@ -15,14 +15,41 @@ const renderer = new GameRenderer(stage, quality);
 const hud = new Hud();
 const input = new Input(stage);
 const game = new Game(renderer, hud, input, quality);
-hud.onStart(() => game.start());
+hud.onStart(() => {
+  // Application installée ou plein écran: on verrouille le paysage (ailleurs, le navigateur refuse sans bruit)
+  const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  orientation?.lock?.('landscape').catch(() => {});
+  game.start();
+});
+
+// Téléphone en portrait: pause (l'écran « Tourne ton téléphone » s'affiche par-dessus, en CSS)
+const portrait = matchMedia('(orientation: portrait) and (pointer: coarse)');
+portrait.addEventListener('change', () => {
+  if (portrait.matches) input.releaseAll();
+});
+
+// Réglage de l'écran d'accueil: de quel côté sont le gaz et la direction
+const handButton = document.getElementById('btn-hand');
+const helpDrive = document.getElementById('help-drive');
+const helpOther = document.getElementById('help-other');
+function showHand(): void {
+  const right = input.driveHand === 'right';
+  if (handButton) handButton.textContent = `Gaz et direction : à ${right ? 'droite' : 'gauche'}`;
+  if (helpDrive) helpDrive.innerHTML = `<b>Stick ${right ? 'droit' : 'gauche'}</b> : avancer / reculer / tourner`;
+  if (helpOther) helpOther.innerHTML = `<b>Stick ${right ? 'gauche' : 'droit'}</b> : glisser / monter / descendre`;
+}
+handButton?.addEventListener('click', () => {
+  input.driveHand = input.driveHand === 'right' ? 'left' : 'right';
+  showHand();
+});
+showHand();
 
 // Boucle de jeu: pas de temps plafonné pour qu'un onglet en veille ne provoque pas de saut
 let last = performance.now();
 function loop(now: number): void {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  game.frame(dt);
+  game.frame(portrait.matches ? 0 : dt);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
