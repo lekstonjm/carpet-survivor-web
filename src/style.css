@@ -201,3 +201,38 @@ button.hand { margin: 0 0 12px; font-size: 15px; }
 }
 .choice b { display: block; font-size: 20px; color: var(--gold); margin-bottom: 4px; }
 .choice span { font-size: 14px; opacity: 0.92; line-height: 1.35; }
+
+/* ---------- Portrait sur téléphone: demande de tourner l'écran ---------- */
+.rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: #fff7e6;
+  background: rgba(10, 6, 2, 0.92);
+  font-size: 22px;
+  font-weight: 700;
+}
+.rotate-hint p { margin: 0; }
+.rotate-hint .sub { font-size: 15px; font-weight: 400; opacity: 0.8; max-width: 300px; }
+.rotate-hint .phone {
+  width: 46px;
+  height: 78px;
+  margin-bottom: 18px;
+  border: 3px solid var(--gold);
+  border-radius: 9px;
+  animation: rotate-phone 1.8s ease-in-out infinite;
+}
+@keyframes rotate-phone {
+  0%, 25% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-hint { display: flex; }
+}
