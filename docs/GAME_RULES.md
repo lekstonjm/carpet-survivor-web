@@ -15,6 +15,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   un seul stick posé n'importe où règle la direction (gauche/droite) et l'altitude (haut/bas); pas de glissement.
 - Altitude **relative au relief**: entre 100 et 2000 au-dessus du sol (jamais sous le sol).
 - 100 PV. Un contact avec un ennemi inflige ses dégâts et détruit l'ennemi (sans XP).
+- **Soins « à la Doom »**: chaque ennemi tué par le joueur (tir, nova, satellite) rend 1 PV, et 3 PV s'il meurt à
+  moins de 900 du tapis. Passer de niveau à une balise rend 40 PV. Les morts par explosion ou arc ne soignent pas.
 
 ## Le tir
 
@@ -37,7 +39,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 - Des balises (pilier + faisceau lumineux) sont réparties dans le monde: environ 2,5 % des chunks, jamais à moins de
   2 chunks de l'origine, positions déterministes.
-- **Fermées (rouges)** tant que la barre d'XP n'est pas pleine, **ouvertes (bleues)** quand elle l'est.
+- **Fermées (rouges)** tant que la barre d'XP n'est pas pleine, **ouvertes (bleues)** quand elle l'est. Barre
+  pleine, une flèche sous le chrono indique la balise pas encore utilisée la plus proche, avec sa distance.
 - Toucher une balise ouverte (450 uu horizontalement, quelle que soit l'altitude) ouvre un choix de 3 améliorations
   tirées parmi les bonus de base et les compétences, et fait passer au niveau suivant. La balise s'éteint après
   usage; « Plus tard » ne la consomme pas.
@@ -49,7 +52,7 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
     se défendent aussi pendant les accalmies. Plafond par balise: 6 + 2 × niveau ennemis en vie.
   - **Nova**: chaque balise a sa propre cadence, tirée entre 3 et 7 s (±25 % à chaque fois). Le pilier clignote
     0,9 s avant. L'onde est une sphère qui grandit à 1600 uu/s jusqu'à 2400: si son front passe sur le tapis, il
-    perd **35 PV**. La fuir ou la laisser passer avant d'entrer.
+    perd **25 PV**. La fuir ou la laisser passer avant d'entrer.
 - Améliorations proposées:
   - Bonus de base: Vol plus rapide +10 % · Tir rapide +12 % · Puissance +20 % · Aimant +15 %.
   - **Tirs multiples**: +1 projectile en éventail (10° d'écart).

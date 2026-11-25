@@ -53,6 +53,21 @@ export class Hud {
     this.xpFill.classList.toggle('full', xpPercent >= 1);
   }
 
+  /**
+   * Flèche vers une balise: angle en radians par rapport à la direction du tapis (0 = droit devant, positif =
+   * à droite), distance en uu. null la masque.
+   */
+  setCompass(angle: number | null, distance: number): void {
+    const compass = el('compass');
+    if (angle === null) {
+      compass.classList.remove('show');
+      return;
+    }
+    compass.classList.add('show');
+    (compass.querySelector('.arrow') as HTMLElement).style.transform = `rotate(${angle.toFixed(3)}rad)`;
+    (compass.querySelector('.dist') as HTMLElement).textContent = `Balise ${Math.round(distance / 100)} m`;
+  }
+
   setHp(hp: number, maxHp: number): void {
     this.hpFill.style.width = `${Math.max(0, (hp / maxHp) * 100).toFixed(1)}%`;
   }

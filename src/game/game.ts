@@ -160,6 +160,19 @@ export class Game {
     this.hud.setDifficulty(getScaling(this.enemies.scheduleData, this.runTime).health);
     this.hud.setHp(this.player.hp, this.player.maxHp);
     this.hud.setLevel(this.progression.level, this.progression.percent);
+
+    // Barre pleine: une flèche indique la balise ouverte la plus proche
+    const target = this.progression.full ? this.shrines.nearestUnused(this.player.x, this.player.y) : null;
+    if (target) {
+      const p = this.player;
+      const dx = target.x - p.x;
+      const dy = target.y - p.y;
+      const ahead = dx * p.forwardX + dy * p.forwardY;
+      const side = dx * p.rightX + dy * p.rightY;
+      this.hud.setCompass(Math.atan2(side, ahead), Math.hypot(dx, dy));
+    } else {
+      this.hud.setCompass(null, 0);
+    }
   }
 
   // ---------- Événements de jeu ----------
@@ -176,7 +189,16 @@ export class Game {
 
     const size = enemy.type.scale;
     this.particles.burst(enemy.x, enemy.y, enemy.z, enemy.color, 16, 600 * size, 90 * size, 0.55);
-    if (dropXp) this.orbs.spawn(enemy.x, enemy.y, enemy.z, enemy.xp);
+    if (dropXp) {
+      this.orbs.spawn(enemy.x, enemy.y, enemy.z, enemy.xp);
+      // Tué par le joueur: il se soigne, davantage s'il était au contact
+      const c = CFG.player;
+      const p = this.player;
+      const close = Math.hypot(enemy.x - p.x, enemy.y - p.y, enemy.z - p.z) <= c.closeKillRange;
+      if (this.state === 'playing' && p.heal(close ? c.healCloseKill : c.healPerKill) > 0 && close) {
+        this.particles.burst(p.x, p.y, p.z, [0.3, 1, 0.45], 5, 300, 40, 0.35, 5);
+      }
+    }
     // Un Bomber abattu explose aussi, mais sans blesser le tapis: seulement les ennemis autour
     if (enemy.type.explosive) this.explode(enemy, false);
   }
@@ -257,6 +279,7 @@ export class Game {
       (skill: Upgrade) => {
         this.stats.apply(skill);
         this.progression.consume();
+        this.player.heal(CFG.player.healOnLevel);
         this.state = 'playing';
         this.hud.message(`Niveau ${this.progression.level} : ${skill.name}`, 3);
         onCompleted();

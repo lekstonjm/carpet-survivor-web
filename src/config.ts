@@ -24,6 +24,11 @@ export const CFG = {
     radius: 90,
     tiltDeg: 15,
     startAltitude: 900,
+    // Soins « à la Doom »: on se soigne en tuant, plus encore au contact
+    healPerKill: 1, // PV rendus par ennemi tué par le joueur
+    healCloseKill: 3, // PV rendus si l'ennemi meurt à moins de closeKillRange du tapis
+    closeKillRange: 900,
+    healOnLevel: 40, // PV rendus en passant de niveau à une balise
   },
 
   spell: {
@@ -67,7 +72,7 @@ export const CFG = {
     novaSpeed: 1600, // vitesse du front de l'onde
     novaMaxRadius: 2400,
     novaThickness: 150,
-    novaDamage: 35,
+    novaDamage: 25,
   },
 
   progression: {
