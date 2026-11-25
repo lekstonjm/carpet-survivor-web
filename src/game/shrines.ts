@@ -177,6 +177,18 @@ export class Shrines {
     return best;
   }
 
+  /** Balise pas encore utilisée la plus proche, parmi celles chargées */
+  nearestUnused(x: number, y: number): ShrineSite | null {
+    let best: ShrineSite | null = null;
+    let bestD = Infinity;
+    for (const s of this.active.values()) {
+      if (s.used) continue;
+      const d = Math.hypot(s.site.x - x, s.site.y - y);
+      if (d < bestD) { bestD = d; best = s.site; }
+    }
+    return best;
+  }
+
   onChunkLoaded(cx: number, cy: number): void {
     const site = shrineForChunk(cx, cy);
     if (!site) return;

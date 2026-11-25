@@ -135,6 +135,13 @@ export class Player {
     this.tilt.rotation.x = this.roll; // aile droite vers le bas quand on va à droite
   }
 
+  /** Rend des PV, sans dépasser le maximum. Renvoie les PV réellement rendus. */
+  heal(amount: number): number {
+    const before = this.hp;
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    return this.hp - before;
+  }
+
   /** Renvoie true si le tapis est détruit */
   takeDamage(amount: number): boolean {
     this.hp = Math.max(0, this.hp - amount);
