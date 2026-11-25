@@ -8,7 +8,7 @@ import { satellitePositions } from '../src/game/satellites';
 import { SeparationGrid } from '../src/game/separation';
 import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
-import { ARC, BOMBER, DEFAULT_SCHEDULE, getScaling, isWaveActive } from '../src/game/waves';
+import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
 
 describe('terrain', () => {
@@ -224,18 +224,21 @@ describe('ennemis spéciaux', () => {
     const arc = DEFAULT_SCHEDULE.waves.find((w) => w.type === ARC)!;
     expect(BOMBER.explosive).toBe(true);
     expect(ARC.electric).toBe(true);
-    expect(isWaveActive(bomber, 29)).toBe(false);
-    expect(isWaveActive(bomber, 30)).toBe(true);
+    expect(isWaveActive(bomber, 124)).toBe(false);
+    expect(isWaveActive(bomber, 125)).toBe(true);
     expect(arc.pairs).toBe(true);
-    expect(isWaveActive(arc, 60)).toBe(true);
+    expect(isWaveActive(arc, 85)).toBe(true);
   });
 
-  it('met des Bombers dans les vagues des balises à partir du niveau 2', () => {
+  it('débloque les types dans les vagues des balises selon le niveau', () => {
     const rnd = mulberry32(3);
-    const level1 = Array.from({ length: 50 }, () => shrineWave(1, rnd)).flat();
-    const level3 = Array.from({ length: 50 }, () => shrineWave(3, rnd)).flat();
-    expect(level1.some((t) => t.id === 'bomber')).toBe(false);
-    expect(level3.some((t) => t.id === 'bomber')).toBe(true);
+    const at = (level: number) => new Set(Array.from({ length: 80 }, () => shrineWave(level, rnd)).flat().map((t) => t.id));
+    expect([...at(1)]).toEqual(['grunt']);
+    expect(at(2).has('tank')).toBe(true);
+    expect(at(2).has('bomber')).toBe(false);
+    expect(at(3).has('bomber')).toBe(true);
+    expect(at(3).has('fast')).toBe(false);
+    expect(at(4).has('fast')).toBe(true);
   });
 });
 
@@ -259,21 +262,39 @@ describe('vagues', () => {
     expect(t60.xp).toBeCloseTo(1.25, 6);
   });
 
+  it('introduit les types du plus simple au plus dur, chacun après une accalmie', () => {
+    const order = DEFAULT_SCHEDULE.waves.slice(0, 5).map((w) => w.type);
+    expect(order).toEqual([GRUNT, TANK, ARC, BOMBER, FAST]);
+    for (const w of DEFAULT_SCHEDULE.waves.slice(1)) {
+      expect(isLull(DEFAULT_SCHEDULE, w.start - 1)).toBe(true); // accalmie juste avant
+      expect(isLull(DEFAULT_SCHEDULE, w.start)).toBe(false);
+    }
+  });
+
+  it('alterne ensuite 30 s d’assaut et 10 s d’accalmie, sans fin', () => {
+    expect(isLull(DEFAULT_SCHEDULE, 20)).toBe(false);
+    expect(isLull(DEFAULT_SCHEDULE, 40)).toBe(true);
+    expect(isLull(DEFAULT_SCHEDULE, 205 + 29)).toBe(false);
+    expect(isLull(DEFAULT_SCHEDULE, 205 + 31)).toBe(true);
+    expect(isLull(DEFAULT_SCHEDULE, 205 + 40 * 10 + 5)).toBe(false);
+    expect(isLull(DEFAULT_SCHEDULE, 205 + 40 * 10 + 35)).toBe(true);
+  });
+
   it('raréfie les anciens ennemis à chaque nouvelle vague', () => {
     const waves = DEFAULT_SCHEDULE.waves;
     const grunt = waves[0]; // dès 5 s, toutes les 1,5 s
     expect(waveInterval(grunt, waves, 10)).toBeCloseTo(1.5, 6);
-    expect(waveInterval(grunt, waves, 35)).toBeCloseTo(1.5 * 1.6, 6); // Bomber lancé
-    expect(waveInterval(grunt, waves, 200)).toBeCloseTo(1.5 * (1 + 0.6 * 5), 6); // 5 vagues plus récentes
-    const lastGrunt = waves.find((w) => w.start === 120)!;
-    expect(waveInterval(lastGrunt, waves, 200)).toBeCloseTo(lastGrunt.interval, 6); // la plus récente garde son rythme
+    expect(waveInterval(grunt, waves, 50)).toBeCloseTo(1.5 * 1.6, 6); // Tank lancé
+    expect(waveInterval(grunt, waves, 300)).toBeCloseTo(1.5 * (1 + 0.6 * 5), 6); // 5 vagues plus récentes
+    const last = waves[waves.length - 1];
+    expect(waveInterval(last, waves, 300)).toBeCloseTo(last.interval, 6); // la plus récente garde son rythme
   });
 
   it('active les vagues selon leur plage de temps', () => {
-    const [grunt, , tank] = DEFAULT_SCHEDULE.waves;
+    const [grunt, tank] = DEFAULT_SCHEDULE.waves;
     expect(isWaveActive(grunt, 4)).toBe(false);
     expect(isWaveActive(grunt, 5)).toBe(true);
-    expect(isWaveActive(tank, 89)).toBe(false);
+    expect(isWaveActive(tank, 44)).toBe(false);
     expect(isWaveActive(tank, 5000)).toBe(true);
   });
 });

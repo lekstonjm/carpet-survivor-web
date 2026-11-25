@@ -43,8 +43,10 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   usage; « Plus tard » ne la consomme pas.
 - **Défense**: tant qu'elle n'a pas servi, une balise se défend quand le tapis est à moins de 3500 (horizontalement):
   - **Vagues**: une première 1 s après l'approche, puis toutes les 7 à 11 s, de 2 + niveau du joueur ennemis
-    (12 au plus) apparus autour d'elle. Plus de Fast dès le niveau 2, des Bombers (12 %) dès le niveau 2, des Tanks de plus en plus souvent (4 % par
-    niveau au-delà du premier, 30 % au plus). Plafond par balise: 6 + 2 × niveau ennemis en vie.
+    (12 au plus) apparus autour d'elle. Les types se débloquent avec le niveau, dans l'ordre de difficulté:
+    Grunts seuls au niveau 1, Tanks dès le niveau 2 (8 % par niveau au-delà du premier, 30 % au plus), Bombers dès
+    le niveau 3 (12 %), Fast dès le niveau 4 (10 % par niveau au-delà du troisième, 30 % au plus). Les balises
+    se défendent aussi pendant les accalmies. Plafond par balise: 6 + 2 × niveau ennemis en vie.
   - **Nova**: chaque balise a sa propre cadence, tirée entre 3 et 7 s (±25 % à chaque fois). Le pilier clignote
     0,9 s avant. L'onde est une sphère qui grandit à 1600 uu/s jusqu'à 2400: si son front passe sur le tapis, il
     perd **35 PV**. La fuir ou la laisser passer avant d'entrer.
@@ -67,23 +69,24 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 | Bomber (orange) | 2 | 1250 | 30 (explosion) | 2 | 0,9 | 200 – 1200 |
 | Arc (cyan) | 3 | 1000 | 8 (contact et par choc d'arc) | 2 | 0,8 | 300 – 1200 |
 
-Calendrier (secondes depuis le début):
+Calendrier (secondes depuis le début): un nouveau type toutes les 40 s, du plus simple au plus dur, chacun précédé
+d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : ramasse tes bulles ! »).
 
 | Dès | Ennemi | Cadence | Plafond |
 |---|---|---|---|
 | 5 | Grunt | 1 toutes les 1,5 s | — |
-| 45 | Fast | 1 toutes les 3 s | — |
-| 90 | Tank | 1 toutes les 8 s | 3 en vie |
-| 120 | Grunt | 3 toutes les 4 s | — |
-| 30 | Bomber | 1 toutes les 5 s | 4 en vie |
-| 60 | Arc (par paire) | 1 paire toutes les 10 s | 6 en vie |
+| 35 – 45 | *accalmie* | | |
+| 45 | Tank | 1 toutes les 7 s | 3 en vie |
+| 75 – 85 | *accalmie* | | |
+| 85 | Arc (par paire) | 1 paire toutes les 10 s | 6 en vie |
+| 115 – 125 | *accalmie* | | |
+| 125 | Bomber | 1 toutes les 5 s | 4 en vie |
+| 155 – 165 | *accalmie* | | |
+| 165 | Fast | 1 toutes les 3 s | — |
+| 195 – 205 | *accalmie* | | |
+| 205 | Grunt | 3 toutes les 4 s | — |
 
-- **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
-  allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
-  (les Grunts du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).
-- **Difficulté** par minute de jeu: PV +60 %, dégâts +30 %, vitesse +5 %, XP +25 %.
-- Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
-- Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
+- Après 205 s, **cycle sans fin**: 30 s d'assaut avec tous les types, puis 10 s d'accalmie.
 - **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout
   de suite s'il touche le tapis: 30 × difficulté au tapis s'il est à moins de 550. Abattu par le joueur (tir, nova,
   satellite...), il explose aussi mais **sans blesser le tapis**. Dans les deux cas, l'explosion inflige 6 aux ennemis
