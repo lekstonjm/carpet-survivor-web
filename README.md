@@ -8,7 +8,9 @@ comme une application (PWA). C'est le pendant web du projet Unreal
 ## Jouer
 
 - **Mobile**: un stick pour avancer / reculer / tourner (à droite par défaut, réglable sur l'écran d'accueil),
-  l'autre pour glisser / monter / descendre. Le tapis tire tout seul, ses tirs sont guidés.
+  l'autre pour glisser / monter / descendre. Autre mode au choix: **1 stick, vitesse auto** (le tapis vole toujours
+  à pleine vitesse, un seul stick n'importe où pour tourner et régler l'altitude). Le tapis tire tout seul, ses tirs
+  sont guidés.
 - **Clavier**: `W S` (ou Z S) pour avancer / reculer, `A D` (ou Q D) pour tourner, `← →` pour glisser, `↑ ↓` pour
   l'altitude.
 
