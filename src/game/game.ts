@@ -76,6 +76,7 @@ export class Game {
     this.terrain.onChunkUnloaded = (cx, cy) => this.shrines.onChunkUnloaded(cx, cy);
 
     this.enemies.onWaveStart = (wave) => this.hud.banner(`Nouvelle vague : ${wave.type.name}`);
+    this.enemies.onLull = () => this.hud.banner('Accalmie : ramasse tes bulles !', 2.5);
 
     const scene = gr.scene;
     scene.add(

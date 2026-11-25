@@ -43,6 +43,12 @@ export interface Scaling {
 
 export interface Schedule {
   waves: WaveEntry[];
+  /** Accalmies [début, fin[ en secondes: aucune nouvelle apparition (les ennemis déjà là restent) */
+  lulls: [number, number][];
+  /** Après les vagues d'introduction: cycle sans fin d'assauts et d'accalmies, à partir de cycleStart */
+  cycleStart: number;
+  cycleAssault: number;
+  cycleLull: number;
   hpPerMinute: number;
   damagePerMinute: number;
   speedPerMinute: number;
@@ -70,20 +76,37 @@ export const ARC: EnemyType = {
   heightMin: 300, heightMax: 1200, electric: true,
 };
 
+/**
+ * Calendrier: un nouveau type d'ennemi toutes les 40 s, du plus simple au plus dur (Grunt, Tank, Arc, Bomber, Fast),
+ * chaque fois précédé d'une accalmie de 10 s pour souffler et ramasser les bulles. Ensuite, cycle sans fin:
+ * 30 s d'assaut avec tous les types, 10 s d'accalmie.
+ */
 export const DEFAULT_SCHEDULE: Schedule = {
   waves: [
     { start: 5, end: 0, type: GRUNT, interval: 1.5, perInterval: 1, maxAlive: 0 },
-    { start: 45, end: 0, type: FAST, interval: 3, perInterval: 1, maxAlive: 0 },
-    { start: 90, end: 0, type: TANK, interval: 8, perInterval: 1, maxAlive: 3 },
-    { start: 120, end: 0, type: GRUNT, interval: 4, perInterval: 3, maxAlive: 0 },
-    { start: 30, end: 0, type: BOMBER, interval: 5, perInterval: 1, maxAlive: 4 },
-    { start: 60, end: 0, type: ARC, interval: 10, perInterval: 1, maxAlive: 6, pairs: true },
+    { start: 45, end: 0, type: TANK, interval: 7, perInterval: 1, maxAlive: 3 },
+    { start: 85, end: 0, type: ARC, interval: 10, perInterval: 1, maxAlive: 6, pairs: true },
+    { start: 125, end: 0, type: BOMBER, interval: 5, perInterval: 1, maxAlive: 4 },
+    { start: 165, end: 0, type: FAST, interval: 3, perInterval: 1, maxAlive: 0 },
+    { start: 205, end: 0, type: GRUNT, interval: 4, perInterval: 3, maxAlive: 0 },
   ],
+  lulls: [[35, 45], [75, 85], [115, 125], [155, 165], [195, 205]],
+  cycleStart: 205,
+  cycleAssault: 30,
+  cycleLull: 10,
   hpPerMinute: 0.6,
   damagePerMinute: 0.3,
   speedPerMinute: 0.05,
   xpPerMinute: 0.25,
 };
+
+/** Accalmie en cours: pas de nouvelle apparition */
+export function isLull(schedule: Schedule, seconds: number): boolean {
+  for (const [from, to] of schedule.lulls) if (seconds >= from && seconds < to) return true;
+  if (seconds < schedule.cycleStart) return false;
+  const period = schedule.cycleAssault + schedule.cycleLull;
+  return (seconds - schedule.cycleStart) % period >= schedule.cycleAssault;
+}
 
 export function getScaling(schedule: Schedule, seconds: number): Scaling {
   const minutes = Math.max(0, seconds) / 60;

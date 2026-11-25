@@ -19,11 +19,12 @@ const NOVA_GEOMETRY = new THREE.SphereGeometry(1, 32, 16);
 
 /** Composition d'une vague de défense selon le niveau du joueur (fonction pure, testée) */
 export function shrineWave(level: number, random: () => number = Math.random): EnemyType[] {
+  // Types débloqués avec le niveau, dans l'ordre de difficulté: Grunt, Tank (2), Bomber (3), Fast (4)
   const c = CFG.shrine;
   const count = Math.min(c.waveMaxCount, c.waveBaseCount + level);
-  const tankChance = Math.min(0.3, 0.04 * (level - 1));
-  const fastChance = level >= 2 ? 0.35 : 0.15;
-  const bomberChance = level >= 2 ? 0.12 : 0;
+  const tankChance = level >= 2 ? Math.min(0.3, 0.08 * (level - 1)) : 0;
+  const bomberChance = level >= 3 ? 0.12 : 0;
+  const fastChance = level >= 4 ? Math.min(0.3, 0.1 * (level - 3)) : 0;
   const out: EnemyType[] = [];
   for (let i = 0; i < count; i++) {
     const r = random();

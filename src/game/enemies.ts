@@ -4,7 +4,7 @@ import { DEG, rand } from '../math';
 import { SeparationGrid, type Body } from './separation';
 import type { Game } from './game';
 import {
-  DEFAULT_SCHEDULE, getScaling, isWaveActive,
+  DEFAULT_SCHEDULE, getScaling, isLull, isWaveActive,
   type EnemyType, type Scaling, type Schedule, type WaveEntry,
 } from './waves';
 
@@ -327,6 +327,9 @@ export class EnemyManager {
 
   /** Appelé quand une vague démarre (bannière d'annonce) */
   onWaveStart: (wave: WaveEntry) => void = () => {};
+  /** Appelé au début de chaque accalmie */
+  onLull: () => void = () => {};
+  private inLull = false;
 
   get scheduleData(): Schedule { return this.schedule; }
 
@@ -378,6 +381,12 @@ export class EnemyManager {
 
     const now = game.runTime;
     const scaling = getScaling(this.schedule, now);
+
+    // Accalmie: aucune apparition; les vagues reprennent leur rythme à la fin
+    const lull = isLull(this.schedule, now);
+    if (lull && !this.inLull) this.onLull();
+    this.inLull = lull;
+    if (lull) return;
 
     waves.forEach((wave, i) => {
       const state = this.waveStates[i];
@@ -484,5 +493,6 @@ export class EnemyManager {
     this.list = [];
     this.waveStates = [];
     this.recycleTimer = 0;
+    this.inLull = false;
   }
 }
