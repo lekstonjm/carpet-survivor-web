@@ -28,21 +28,39 @@ portrait.addEventListener('change', () => {
   if (portrait.matches) input.releaseAll();
 });
 
-// Réglage de l'écran d'accueil: de quel côté sont le gaz et la direction
+// Réglages de l'écran d'accueil: mode de pilotage (2 sticks ou 1 stick à vitesse auto) et côté du gaz
+const modeButton = document.getElementById('btn-mode');
 const handButton = document.getElementById('btn-hand');
 const helpDrive = document.getElementById('help-drive');
 const helpOther = document.getElementById('help-other');
-function showHand(): void {
+const helpKeys = document.getElementById('help-keys');
+function showControls(): void {
+  const single = input.mode === 'single';
   const right = input.driveHand === 'right';
-  if (handButton) handButton.textContent = `Gaz et direction : à ${right ? 'droite' : 'gauche'}`;
-  if (helpDrive) helpDrive.innerHTML = `<b>Stick ${right ? 'droit' : 'gauche'}</b> : avancer / reculer / tourner`;
-  if (helpOther) helpOther.innerHTML = `<b>Stick ${right ? 'gauche' : 'droit'}</b> : glisser / monter / descendre`;
+  if (modeButton) modeButton.textContent = single ? 'Commandes : 1 stick, vitesse auto' : 'Commandes : 2 sticks';
+  if (handButton) {
+    handButton.textContent = `Gaz et direction : à ${right ? 'droite' : 'gauche'}`;
+    handButton.style.display = single ? 'none' : '';
+  }
+  if (single) {
+    if (helpDrive) helpDrive.innerHTML = '<b>Un stick</b>, n\'importe où : tourner / monter / descendre';
+    if (helpOther) helpOther.innerHTML = 'Le tapis vole toujours à pleine vitesse';
+    if (helpKeys) helpKeys.innerHTML = 'Clavier : <b>A D</b> ou <b>← →</b> tourner, <b>W S</b> ou <b>↑ ↓</b> altitude';
+  } else {
+    if (helpDrive) helpDrive.innerHTML = `<b>Stick ${right ? 'droit' : 'gauche'}</b> : avancer / reculer / tourner`;
+    if (helpOther) helpOther.innerHTML = `<b>Stick ${right ? 'gauche' : 'droit'}</b> : glisser / monter / descendre`;
+    if (helpKeys) helpKeys.innerHTML = 'Clavier : <b>W S</b> avancer, <b>A D</b> tourner, <b>← →</b> glisser, <b>↑ ↓</b> altitude';
+  }
 }
+modeButton?.addEventListener('click', () => {
+  input.mode = input.mode === 'single' ? 'twin' : 'single';
+  showControls();
+});
 handButton?.addEventListener('click', () => {
   input.driveHand = input.driveHand === 'right' ? 'left' : 'right';
-  showHand();
+  showControls();
 });
-showHand();
+showControls();
 
 // Boucle de jeu: pas de temps plafonné pour qu'un onglet en veille ne provoque pas de saut
 let last = performance.now();

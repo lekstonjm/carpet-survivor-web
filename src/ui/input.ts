@@ -13,6 +13,24 @@ interface StickState {
 const STICK_RADIUS = 60; // pixels de course du stick
 const HAND_KEY = 'carpet-survivor-drive-hand';
 
+const MODE_KEY = 'carpet-survivor-control-mode';
+
+/**
+ * Mode de pilotage:
+ * - twin: deux sticks (gaz et direction d'un côté, glisser et altitude de l'autre)
+ * - single: un seul stick, n'importe où sur l'écran; le tapis vole toujours à pleine vitesse,
+ *   le stick ne règle que la direction (gauche/droite) et l'altitude (haut/bas)
+ */
+export type ControlMode = 'twin' | 'single';
+
+function loadMode(): ControlMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'single' ? 'single' : 'twin';
+  } catch {
+    return 'twin';
+  }
+}
+
 /** Côté du stick « gaz et direction » (avancer/reculer et tourner); l'autre stick glisse et règle l'altitude */
 export type DriveHand = 'left' | 'right';
 
@@ -47,6 +65,20 @@ export class Input {
   /** Côté du stick gaz et direction, mémorisé d'une partie à l'autre */
   private hand: DriveHand = loadHand();
 
+  private controlMode: ControlMode = loadMode();
+
+  get mode(): ControlMode { return this.controlMode; }
+
+  set mode(mode: ControlMode) {
+    this.controlMode = mode;
+    this.releaseAll();
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      // stockage indisponible: le réglage vaut pour cette session
+    }
+  }
+
   get driveHand(): DriveHand { return this.hand; }
 
   set driveHand(hand: DriveHand) {
@@ -77,6 +109,8 @@ export class Input {
   }
 
   private stickAt(clientX: number): StickState {
+    // Un seul stick: il apparaît là où on pose le doigt, sur tout l'écran
+    if (this.controlMode === 'single') return this.right;
     const rect = this.surface.getBoundingClientRect();
     return clientX - rect.left < rect.width / 2 ? this.left : this.right;
   }
@@ -142,6 +176,15 @@ export class Input {
   /** Position physique des touches: WASD fonctionne aussi sur AZERTY (ZQSD) */
   read(): MoveInput {
     const clamp1 = (v: number): number => Math.max(-1, Math.min(1, v));
+    if (this.controlMode === 'single') {
+      // Vitesse automatique: toujours plein gaz; le stick (ou le clavier) tourne et règle l'altitude
+      return {
+        forward: 1,
+        strafe: 0,
+        turn: clamp1(this.right.x + this.axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft'])),
+        rise: clamp1(this.right.y + this.axis(['KeyW', 'ArrowUp', 'Space'], ['KeyS', 'ArrowDown', 'ShiftLeft'])),
+      };
+    }
     // Stick de conduite: avancer/reculer et tourner (comme une voiture); l'autre: glisser et monter/descendre
     const drive = this.hand === 'right' ? this.right : this.left;
     const other = this.hand === 'right' ? this.left : this.right;
