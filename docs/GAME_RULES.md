@@ -31,7 +31,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   ou un arc électrique n'en lâchent pas.
 - Les bulles **tombent au sol** et s'y posent, puis **s'éteignent au bout de 8 s** (elles clignotent les 2,5
   dernières secondes): il faut aller les chercher, même au milieu des ennemis. Dans le rayon de ramassage (800 de
-  base), elles sont aimantées et ne s'éteignent plus.
+  base), elles sont captées: elles ne s'éteignent plus et rattrapent toujours le tapis (vitesse du tapis + 1800,
+  de plus en plus vite avec le temps de capture), même s'il s'éloigne.
 - L'XP remplit une barre (5 XP, puis ×1,35 à chaque niveau) qui **se bloque une fois pleine**. Rien n'est gagné
   automatiquement: on ne monte de niveau qu'en touchant une balise ouverte, ce qui vide la barre.
 
