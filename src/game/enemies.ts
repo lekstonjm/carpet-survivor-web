@@ -467,7 +467,7 @@ export class EnemyManager {
    * Arrachement au sol: appelé à chaque apparition avec la position; arrache le bloc et renvoie la hauteur du sol
    * d'où part le rocher (null: apparition directe en l'air, sans arrachement).
    */
-  onEmerge: ((x: number, y: number) => number | null) | null = null;
+  onEmerge: ((x: number, y: number, scale: number) => number | null) | null = null;
 
   /** Fait apparaître un ennemi à un endroit précis (vagues des balises). Renvoie null si le plafond est atteint. */
   spawnAt(type: EnemyType, scaling: Scaling, x: number, y: number, z: number): Enemy | null {
@@ -475,7 +475,7 @@ export class EnemyManager {
     const enemy = new Enemy(type, scaling, x, y, z);
     this.list.push(enemy);
     this.group.add(enemy.mesh);
-    const ground = this.onEmerge?.(x, y);
+    const ground = this.onEmerge?.(x, y, type.scale);
     if (ground !== null && ground !== undefined) enemy.riseFrom(ground);
     return enemy;
   }
@@ -507,7 +507,7 @@ export class EnemyManager {
       if (Math.hypot(enemy.x - p.x, enemy.y - p.y) > limit) {
         const [x, y, z] = this.spawnLocation(enemy.type, game);
         enemy.respawn(x, y, z);
-        const ground = this.onEmerge?.(x, y);
+        const ground = this.onEmerge?.(x, y, enemy.type.scale);
         if (ground !== null && ground !== undefined) enemy.riseFrom(ground);
       }
     }

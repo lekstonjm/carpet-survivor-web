@@ -15,6 +15,7 @@ export const CFG = {
     maxWoundDepth: 3, // blocs qu'on peut arracher au plus à une même colonne
     maxWounds: 6000, // colonnes blessées gardées en mémoire
     emergeTime: 0.55, // durée pendant laquelle un rocher s'arrache du sol
+    craterChance: 0.65, // probabilité qu'une colonne voisine saute aussi quand un rocher s'arrache
   },
 
   player: {

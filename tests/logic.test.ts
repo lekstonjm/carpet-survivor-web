@@ -11,7 +11,7 @@ import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
 import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
-import { columnBaseHeight, columnHeight, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
+import { columnBaseHeight, columnHeight, craterPattern, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
 
 describe('terrain', () => {
   it('est déterministe et continu entre deux chunks voisins', () => {
@@ -119,6 +119,28 @@ describe('terrain cubique', () => {
     expect(wounds.dig(5, 7)).toBe(false);
     expect(columnHeight(6, 7, wounds)).toBe(columnHeight(6, 7)); // la voisine est intacte
     expect(wounds.depthAt(-5, -7)).toBe(0); // les coordonnées négatives ne se confondent pas
+  });
+});
+
+describe('cratères', () => {
+  it('creuse toujours le centre, et des voisins de façon irrégulière dans le rayon', () => {
+    const small = craterPattern(1, 1, 0.65, mulberry32(2));
+    expect(small[0]).toEqual([0, 0, 1]);
+    for (const [dx, dy] of small) expect(Math.max(Math.abs(dx), Math.abs(dy))).toBeLessThanOrEqual(1);
+    const big = craterPattern(2, 2, 0.65, mulberry32(2));
+    expect(big[0]).toEqual([0, 0, 2]);
+    expect(big.some(([dx, dy]) => Math.hypot(dx, dy) > 1.5)).toBe(true); // atteint le 2e anneau
+    // En moyenne, de l'ordre de 5 colonnes pour un petit rocher, plus pour un gros
+    const rnd = mulberry32(7);
+    let nSmall = 0;
+    let nBig = 0;
+    for (let i = 0; i < 200; i++) {
+      nSmall += craterPattern(1, 1, 0.65, rnd).length;
+      nBig += craterPattern(2, 2, 0.65, rnd).length;
+    }
+    expect(nSmall / 200).toBeGreaterThan(4);
+    expect(nSmall / 200).toBeLessThan(8);
+    expect(nBig / 200).toBeGreaterThan(nSmall / 200 + 3);
   });
 });
 

@@ -60,3 +60,24 @@ export function voxelGroundHeight(x: number, y: number, wounds?: Wounds): number
   const b = blockSize();
   return columnHeight(Math.floor(x / b), Math.floor(y / b), wounds);
 }
+
+/**
+ * Colonnes arrachées quand un rocher s'envole: la colonne centrale (creusée de `centerDepth` blocs) et les colonnes
+ * voisines à moins de `radius` blocs, chacune avec la probabilité `chance` (cratère irrégulier). Fonction pure, testée.
+ * Renvoie la liste [dx, dy, profondeur] relative à la colonne centrale.
+ */
+export function craterPattern(
+  radius: number, centerDepth: number, chance: number, random: () => number = Math.random,
+): [number, number, number][] {
+  const out: [number, number, number][] = [[0, 0, centerDepth]];
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const d = Math.hypot(dx, dy);
+      if (d > radius + 0.5) continue;
+      // Plus on s'éloigne, moins la colonne a de chances de sauter
+      if (random() < chance * (1 - (d - 1) / (radius + 1))) out.push([dx, dy, 1]);
+    }
+  }
+  return out;
+}
