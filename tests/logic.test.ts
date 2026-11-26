@@ -11,6 +11,7 @@ import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
 import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
+import { columnBaseHeight, columnHeight, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
 
 describe('terrain', () => {
   it('est déterministe et continu entre deux chunks voisins', () => {
@@ -82,6 +83,42 @@ describe('terrain', () => {
     // ~2,5 % des chunks
     expect(count / total).toBeGreaterThan(0.012);
     expect(count / total).toBeLessThan(0.04);
+  });
+});
+
+describe('terrain cubique', () => {
+  const b = CFG.terrain.blockSize;
+
+  it('découpe le relief en colonnes de blocs entiers, qui suivent le relief lisse', () => {
+    let levels = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      const h = columnBaseHeight(i * 3, -i * 2);
+      expect(Math.abs(h / b - Math.round(h / b))).toBeLessThan(1e-9); // multiple d'un bloc
+      levels.add(h);
+      const smooth = noiseHeight(((i * 3 + 0.5) * b) / CFG.terrain.chunkSize, ((-i * 2 + 0.5) * b) / CFG.terrain.chunkSize);
+      expect(Math.abs(h - smooth)).toBeLessThanOrEqual(b / 2 + 1e-6);
+    }
+    expect(levels.size).toBeGreaterThan(3); // un vrai relief en marches
+  });
+
+  it('donne la même hauteur partout sur le dessus d’une colonne', () => {
+    const bx = 37;
+    const by = -12;
+    const h = columnHeight(bx, by);
+    expect(voxelGroundHeight(bx * b + 1, by * b + 1)).toBe(h);
+    expect(voxelGroundHeight(bx * b + b - 1, by * b + b / 2)).toBe(h);
+  });
+
+  it('creuse un bloc par arrachement, jusqu’à la profondeur maximale', () => {
+    const wounds = new Wounds();
+    const base = columnHeight(5, 7);
+    expect(wounds.dig(5, 7)).toBe(true);
+    expect(columnHeight(5, 7, wounds)).toBe(base - b);
+    for (let i = 0; i < 10; i++) wounds.dig(5, 7);
+    expect(columnHeight(5, 7, wounds)).toBe(base - CFG.terrain.maxWoundDepth * b);
+    expect(wounds.dig(5, 7)).toBe(false);
+    expect(columnHeight(6, 7, wounds)).toBe(columnHeight(6, 7)); // la voisine est intacte
+    expect(wounds.depthAt(-5, -7)).toBe(0); // les coordonnées négatives ne se confondent pas
   });
 });
 

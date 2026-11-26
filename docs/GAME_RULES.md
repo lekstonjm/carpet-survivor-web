@@ -126,5 +126,13 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
 
 ## Monde
 
-- Terrain infini en chunks de 2048 uu (grille 8×8), relief par bruit de gradient (port de
-  `UGradientNoiseHeightCalculator`). La hauteur du sol est calculée avec la même triangulation que le maillage affiché.
+- Terrain infini en chunks de 2048 uu, relief par bruit de gradient (port de `UGradientNoiseHeightCalculator`).
+- **Terrain cubique** (par défaut): le relief est découpé en colonnes de blocs de 128 (16 × 16 par chunk), chacune à
+  la hauteur du relief en son centre, arrondie au bloc. Seules les faces visibles sont construites (dessus, et flancs
+  vers les colonnes plus basses). La hauteur du sol est celle du dessus de la colonne.
+- **La terre en colère**: chaque rocher (ennemi) s'arrache du sol à l'endroit où il apparaît. Il arrache un bloc
+  (trou de terre sombre, jusqu'à 3 blocs de profondeur pour une même colonne) dans une gerbe de poussière, puis
+  s'élève en tournoyant jusqu'à sa hauteur d'apparition en 0,55 s avant de chasser. Les cicatrices restent pendant
+  toute la partie (6000 colonnes au plus).
+- `?terrain=lisse` dans l'adresse revient à l'ancien relief lisse (même triangulation que la version Unreal), sans
+  arrachement.

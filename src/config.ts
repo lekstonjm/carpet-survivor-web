@@ -10,6 +10,11 @@ export const CFG = {
     shrineChance: 0.025,
     shrineMinChunkDistance: 2,
     shrineSeed: 1337,
+    // Terrain cubique (par défaut; ?terrain=lisse dans l'adresse pour revenir au relief lisse)
+    blockSize: 128, // taille d'un bloc: 16 × 16 colonnes par chunk
+    maxWoundDepth: 3, // blocs qu'on peut arracher au plus à une même colonne
+    maxWounds: 6000, // colonnes blessées gardées en mémoire
+    emergeTime: 0.55, // durée pendant laquelle un rocher s'arrache du sol
   },
 
   player: {
@@ -143,6 +148,12 @@ export const CFG = {
     lag: 6,
   },
 } as const;
+
+/** Forme du terrain: cubique par défaut, lisse avec ?terrain=lisse */
+export function detectTerrainMode(): 'voxel' | 'smooth' {
+  const forced = new URLSearchParams(globalThis.location?.search ?? '').get('terrain');
+  return forced === 'lisse' || forced === 'smooth' ? 'smooth' : 'voxel';
+}
 
 /** Réglages qui dépendent de l'appareil */
 export interface Quality {

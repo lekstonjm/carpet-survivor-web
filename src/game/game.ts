@@ -76,6 +76,14 @@ export class Game {
     this.terrain.onChunkUnloaded = (cx, cy) => this.shrines.onChunkUnloaded(cx, cy);
 
     this.enemies.onWaveStart = (wave) => this.hud.banner(`Nouvelle vague : ${wave.type.name}`);
+    // Terre en colère: chaque rocher s'arrache du sol, laissant un trou et une gerbe de poussière
+    this.enemies.onEmerge = (x, y) => {
+      if (!this.terrain.voxel) return null;
+      const ground = this.terrain.heightAt(x, y);
+      this.terrain.dig(x, y);
+      this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], 14, 700, 110, 0.7, 1.2);
+      return ground;
+    };
     this.enemies.onLull = () => this.hud.banner('Accalmie : ramasse tes bulles !', 2.5);
 
     const scene = gr.scene;
