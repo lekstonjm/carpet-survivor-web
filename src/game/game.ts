@@ -8,6 +8,7 @@ import type { Hud } from '../ui/hud';
 import type { Input } from '../ui/input';
 import { EnemyManager, type Enemy } from './enemies';
 import { Arcs } from './arcs';
+import { Debris } from './debris';
 import { Orbs } from './orbs';
 import { Player } from './player';
 import { Progression } from './progression';
@@ -51,6 +52,7 @@ export class Game {
   readonly projectiles = new Projectiles();
   readonly satellites = new Satellites();
   readonly arcs = new Arcs();
+  readonly debris = new Debris();
   readonly orbs = new Orbs();
   readonly shrines: Shrines;
   readonly particles: Particles;
@@ -77,11 +79,14 @@ export class Game {
 
     this.enemies.onWaveStart = (wave) => this.hud.banner(`Nouvelle vague : ${wave.type.name}`);
     // Terre en colère: chaque rocher s'arrache du sol, laissant un trou et une gerbe de poussière
-    this.enemies.onEmerge = (x, y) => {
+    this.enemies.onEmerge = (x, y, scale) => {
       if (!this.terrain.voxel) return null;
-      const ground = this.terrain.heightAt(x, y);
-      this.terrain.dig(x, y);
-      this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], 14, 700, 110, 0.7, 1.2);
+      // Cratère: plus large et plus profond pour les gros rochers, avec des blocs projetés en l'air
+      const big = scale >= 1.5;
+      const ground = this.terrain.crater(x, y, big ? 2 : 1, big ? 2 : 1, (bx, by, top, color) => {
+        this.debris.throwBlock(bx, by, top, x, y, color);
+      });
+      this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
     this.enemies.onLull = () => this.hud.banner('Accalmie : ramasse tes bulles !', 2.5);
@@ -89,7 +94,7 @@ export class Game {
     const scene = gr.scene;
     scene.add(
       this.terrain.group, this.enemies.group, this.projectiles.mesh, this.satellites.mesh, this.arcs.mesh, this.orbs.mesh,
-      this.shrines.group, this.particles.points, this.player.object,
+      this.shrines.group, this.particles.points, this.debris.mesh, this.player.object,
     );
 
     gr.setViewDistance(quality.viewDistance);
@@ -112,6 +117,7 @@ export class Game {
     this.arcs.clear();
     this.orbs.clear();
     this.particles.clear();
+    this.debris.clear();
 
     this.stats = new Stats();
     this.progression = new Progression();
@@ -154,6 +160,7 @@ export class Game {
 
     this.particles.setScale(this.gr.pointScale);
     this.particles.update(dt);
+    this.debris.update(dt);
 
     this.threatTimer += dt;
     if (this.threatTimer >= CFG.threat.refreshInterval) {

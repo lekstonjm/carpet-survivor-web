@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CFG, detectTerrainMode } from '../config';
 import { groundHeight, vertexHeight } from './heightfield';
-import { columnHeight, voxelGroundHeight, Wounds } from './voxel';
+import { columnHeight, craterPattern, voxelGroundHeight, Wounds } from './voxel';
 
 interface Chunk {
   cx: number;
@@ -231,6 +231,36 @@ export class Terrain {
       chunk.mesh.geometry = this.buildGeometry(chunk.cx, chunk.cy);
     }
     this.dirty.clear();
+  }
+
+  /**
+   * Cratère d'arrachement autour de (x, y). onBlock reçoit le centre et le dessus de chaque bloc arraché
+   * (avant arrachement) et sa couleur, pour projeter des débris. Renvoie la hauteur du sol au centre, avant.
+   */
+  crater(
+    x: number, y: number, radius: number, centerDepth: number,
+    onBlock?: (bx: number, by: number, top: number, color: THREE.Color) => void,
+  ): number {
+    const b = CFG.terrain.blockSize;
+    const ground = this.heightAt(x, y);
+    if (!this.voxel) return ground;
+    const cbx = Math.floor(x / b);
+    const cby = Math.floor(y / b);
+    const color = new THREE.Color();
+    for (const [dx, dy, depth] of craterPattern(radius, centerDepth, CFG.terrain.craterChance)) {
+      const px = (cbx + dx + 0.5) * b;
+      const py = (cby + dy + 0.5) * b;
+      for (let k = 0; k < depth; k++) {
+        const top = this.heightAt(px, py);
+        if (!this.dig(px, py)) break;
+        if (onBlock) {
+          const height01 = THREE.MathUtils.clamp((top / CFG.terrain.heightScale + 0.3) / 1.0, 0, 1);
+          color.copy(k === 0 ? SAND_LOW.clone().lerp(SAND_HIGH, height01) : WOUND);
+          onBlock(px, py, top - b / 2, color);
+        }
+      }
+    }
+    return ground;
   }
 
   private buildGeometry(cx: number, cy: number): THREE.BufferGeometry {
