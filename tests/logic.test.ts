@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { findArcPairs } from '../src/game/arcs';
+import { orbChaseSpeed } from '../src/game/orbs';
 import { pickBehavior, waveInterval } from '../src/game/enemies';
 import { Progression } from '../src/game/progression';
 import { satellitePositions } from '../src/game/satellites';
@@ -239,6 +240,23 @@ describe('ennemis spéciaux', () => {
     expect(at(3).has('bomber')).toBe(true);
     expect(at(3).has('fast')).toBe(false);
     expect(at(4).has('fast')).toBe(true);
+  });
+});
+
+describe('bulles d’XP', () => {
+  it('rattrapent toujours le tapis, même à pleine vitesse, et de plus en plus vite', () => {
+    const fast = CFG.player.maxSpeed * 2; // tapis avec de gros bonus de vitesse
+    expect(orbChaseSpeed(fast, 0)).toBeGreaterThan(fast);
+    expect(orbChaseSpeed(fast, 1)).toBeGreaterThan(orbChaseSpeed(fast, 0));
+    // Partie à 800 uu derrière un tapis qui file à pleine vitesse: rattrapée en moins d'une seconde
+    let gap = 800;
+    let t = 0;
+    const dt = 1 / 60;
+    while (gap > CFG.progression.orbCollectDistance && t < 5) {
+      gap -= (orbChaseSpeed(fast, t) - fast) * dt;
+      t += dt;
+    }
+    expect(t).toBeLessThan(1);
   });
 });
 

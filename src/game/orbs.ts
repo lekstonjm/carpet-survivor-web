@@ -10,14 +10,25 @@ interface Orb {
   vz: number;
   value: number;
   age: number;
+  /** Temps depuis la capture par l'aimant (< 0: pas encore captée). Une bulle captée le reste. */
+  pull: number;
 }
 
 const CAPACITY = 400;
 const orbBlinkTime = 2.5;
 
 /**
+ * Vitesse d'une bulle captée: toujours plus rapide que le tapis (vitesse du tapis + vitesse d'aimant), et de plus
+ * en plus rapide avec le temps de capture, pour qu'elle le rattrape même à pleine vitesse (fonction pure, testée).
+ */
+export function orbChaseSpeed(playerSpeed: number, pullTime: number): number {
+  const base = CFG.progression.orbAttractSpeed;
+  return playerSpeed + base * (1 + 3 * pullTime);
+}
+
+/**
  * Bulles d'XP lâchées par les ennemis: elles tombent au sol et s'éteignent au bout de quelques secondes (il faut aller
- * les chercher, même au milieu des ennemis). Aimantées par le joueur dans son rayon de ramassage.
+ * les chercher, même au milieu des ennemis). Une bulle qui entre dans le rayon de ramassage est captée: elle rattrape le tapis quoi qu'il arrive.
  */
 export class Orbs {
   readonly mesh: THREE.InstancedMesh;
@@ -44,7 +55,7 @@ export class Orbs {
       this.list[0].value += value;
       return;
     }
-    this.list.push({ x, y, z, vz: 0, value, age: 0 });
+    this.list.push({ x, y, z, vz: 0, value, age: 0, pull: -1 });
   }
 
   update(dt: number, game: Game): void {
@@ -67,9 +78,16 @@ export class Orbs {
         game.collectXp(orb.value);
         continue; // bulle consommée
       }
-      if (dist <= pickupRadius) {
-        // Aimantée: elle file vers le tapis (et ne peut plus s'éteindre en route)
-        const step = Math.min(CFG.progression.orbAttractSpeed * dt, dist);
+      if (orb.pull < 0 && dist <= pickupRadius) orb.pull = 0;
+      if (orb.pull >= 0) {
+        // Captée: elle file vers le tapis plus vite que lui, en accélérant, et ne peut plus s'éteindre
+        orb.pull += dt;
+        const speed = orbChaseSpeed(Math.hypot(p.vx, p.vy, p.vz), orb.pull);
+        const step = speed * dt;
+        if (step >= dist - collect) {
+          game.collectXp(orb.value);
+          continue; // rattrapée pendant cette image
+        }
         orb.x += (dx / dist) * step;
         orb.y += (dy / dist) * step;
         orb.z += (dz / dist) * step;
