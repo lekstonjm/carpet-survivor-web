@@ -79,6 +79,10 @@ export class Enemy implements Body {
   private readonly baseEmissive: THREE.Color;
   private readonly targetScale: number;
   private age = 0;
+  /** Arrachement du sol: temps restant, et hauteurs de départ (dans le trou) et d'arrivée */
+  private emerge = 0;
+  private emergeFrom = 0;
+  private emergeTo = 0;
   private flash = 0;
 
   constructor(
@@ -129,7 +133,32 @@ export class Enemy implements Body {
     return false;
   }
 
+  /** Le rocher part du sol (groundZ) et s'élève jusqu'à sa hauteur d'apparition avant de chasser */
+  riseFrom(groundZ: number): void {
+    this.emerge = CFG.terrain.emergeTime;
+    this.emergeTo = this.z;
+    this.emergeFrom = groundZ - 40 * this.type.scale;
+    this.z = this.emergeFrom;
+    this.vx = this.vy = this.vz = 0;
+    this.syncMesh();
+  }
+
   update(dt: number, game: Game): void {
+    if (this.emerge > 0) {
+      // S'arrache du sol: montée rapide qui ralentit en fin de course, en tournoyant
+      this.emerge -= dt;
+      const t = 1 - Math.max(0, this.emerge) / CFG.terrain.emergeTime;
+      const ease = 1 - (1 - t) ** 3;
+      const prevZ = this.z;
+      this.z = this.emergeFrom + (this.emergeTo - this.emergeFrom) * ease;
+      this.vz = (this.z - prevZ) / Math.max(dt, 1e-4);
+      this.mesh.rotation.z += dt * 9;
+      this.mesh.rotation.x = (1 - t) * 1.2;
+      this.mesh.scale.setScalar(this.targetScale);
+      this.syncMesh();
+      if (this.emerge <= 0) this.mesh.rotation.x = 0;
+      return;
+    }
     this.age += dt;
     if (this.age < SPAWN_POP_DURATION) {
       this.mesh.scale.setScalar(this.targetScale * (0.2 + 0.8 * (this.age / SPAWN_POP_DURATION)));
@@ -434,12 +463,20 @@ export class EnemyManager {
     }
   }
 
-  /** Fait apparaître un ennemi à un endroit précis (vagues des balises). Renvoie false si le plafond est atteint. */
+  /**
+   * Arrachement au sol: appelé à chaque apparition avec la position; arrache le bloc et renvoie la hauteur du sol
+   * d'où part le rocher (null: apparition directe en l'air, sans arrachement).
+   */
+  onEmerge: ((x: number, y: number) => number | null) | null = null;
+
+  /** Fait apparaître un ennemi à un endroit précis (vagues des balises). Renvoie null si le plafond est atteint. */
   spawnAt(type: EnemyType, scaling: Scaling, x: number, y: number, z: number): Enemy | null {
     if (this.list.length >= CFG.spawner.maxEnemies) return null;
     const enemy = new Enemy(type, scaling, x, y, z);
     this.list.push(enemy);
     this.group.add(enemy.mesh);
+    const ground = this.onEmerge?.(x, y);
+    if (ground !== null && ground !== undefined) enemy.riseFrom(ground);
     return enemy;
   }
 
@@ -470,6 +507,8 @@ export class EnemyManager {
       if (Math.hypot(enemy.x - p.x, enemy.y - p.y) > limit) {
         const [x, y, z] = this.spawnLocation(enemy.type, game);
         enemy.respawn(x, y, z);
+        const ground = this.onEmerge?.(x, y);
+        if (ground !== null && ground !== undefined) enemy.riseFrom(ground);
       }
     }
   }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { CFG } from '../config';
+import { CFG, detectTerrainMode } from '../config';
 import { groundHeight, vertexHeight } from './heightfield';
+import { columnHeight, voxelGroundHeight, Wounds } from './voxel';
 
 interface Chunk {
   cx: number;
@@ -12,6 +13,85 @@ const key = (cx: number, cy: number): string => `${cx},${cy}`;
 
 const SAND_LOW = new THREE.Color(0xb98a4e);
 const SAND_HIGH = new THREE.Color(0xf0cf8e);
+/** Terre mise à nu là où un rocher s'est arraché */
+const WOUND = new THREE.Color(0x5a2616);
+const SIDE_SHADE = 0.78;
+
+/**
+ * Maillage cubique d'un chunk: le dessus de chaque colonne, plus les flancs là où la colonne voisine est plus basse
+ * (seules les faces visibles sont construites). Un seul maillage par chunk.
+ */
+function buildVoxelGeometry(cx: number, cy: number, wounds: Wounds): THREE.BufferGeometry {
+  const { chunkSize, blockSize, heightScale } = CFG.terrain;
+  const n = Math.round(chunkSize / blockSize);
+  const bx0 = cx * n;
+  const by0 = cy * n;
+
+  // Hauteurs des colonnes du chunk et de leur bordure (pour les flancs au bord du chunk)
+  const h = new Float32Array((n + 2) * (n + 2));
+  const at = (ix: number, iy: number): number => h[(iy + 1) * (n + 2) + (ix + 1)];
+  for (let iy = -1; iy <= n; iy++) {
+    for (let ix = -1; ix <= n; ix++) h[(iy + 1) * (n + 2) + (ix + 1)] = columnHeight(bx0 + ix, by0 + iy, wounds);
+  }
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const color = new THREE.Color();
+
+  const quad = (
+    ax: number, ay: number, az: number, bx: number, by: number, bz: number,
+    cx2: number, cy2: number, cz: number, dx: number, dy: number, dz: number,
+    nx: number, ny: number, nz: number, c: THREE.Color,
+  ): void => {
+    const i = positions.length / 3;
+    positions.push(ax, ay, az, bx, by, bz, cx2, cy2, cz, dx, dy, dz);
+    for (let k = 0; k < 4; k++) {
+      normals.push(nx, ny, nz);
+      colors.push(c.r, c.g, c.b);
+    }
+    indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  };
+
+  for (let iy = 0; iy < n; iy++) {
+    for (let ix = 0; ix < n; ix++) {
+      const top = at(ix, iy);
+      const x0 = (bx0 + ix) * blockSize;
+      const y0 = (by0 + iy) * blockSize;
+      const x1 = x0 + blockSize;
+      const y1 = y0 + blockSize;
+
+      // Teinte de sable selon l'altitude, avec un grain par colonne; terre sombre dans les blessures
+      const height01 = THREE.MathUtils.clamp((top / heightScale + 0.3) / 1.0, 0, 1);
+      const grain = 0.93 + 0.14 * (Math.sin((bx0 + ix) * 12.9898 + (by0 + iy) * 78.233) * 0.5 + 0.5);
+      if (wounds.depthAt(bx0 + ix, by0 + iy) > 0) color.copy(WOUND).multiplyScalar(grain);
+      else color.copy(SAND_LOW).lerp(SAND_HIGH, height01).multiplyScalar(grain);
+
+      // Dessus (normale vers le haut, sens trigonométrique vu d'en haut)
+      quad(x0, y0, top, x1, y0, top, x1, y1, top, x0, y1, top, 0, 0, 1, color);
+
+      // Flancs vers les voisins plus bas
+      const side = color.clone().multiplyScalar(SIDE_SHADE);
+      const east = at(ix + 1, iy);
+      if (east < top) quad(x1, y0, east, x1, y1, east, x1, y1, top, x1, y0, top, 1, 0, 0, side);
+      const west = at(ix - 1, iy);
+      if (west < top) quad(x0, y1, west, x0, y0, west, x0, y0, top, x0, y1, top, -1, 0, 0, side);
+      const north = at(ix, iy + 1);
+      if (north < top) quad(x1, y1, north, x0, y1, north, x0, y1, top, x1, y1, top, 0, 1, 0, side);
+      const south = at(ix, iy - 1);
+      if (south < top) quad(x0, y0, south, x1, y0, south, x1, y0, top, x0, y0, top, 0, -1, 0, side);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
 
 /** Construit le maillage d'un chunk: mêmes sommets et même triangulation que dans Unreal */
 function buildChunkGeometry(cx: number, cy: number): THREE.BufferGeometry {
@@ -71,6 +151,11 @@ export class Terrain {
   private lastCx = Number.MAX_SAFE_INTEGER;
   private lastCy = Number.MAX_SAFE_INTEGER;
   private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  /** Terrain cubique (par défaut) ou relief lisse */
+  readonly voxel = detectTerrainMode() === 'voxel';
+  /** Blocs arrachés par les rochers en colère */
+  readonly wounds = new Wounds();
+  private readonly dirty = new Set<string>();
 
   onChunkLoaded: (cx: number, cy: number) => void = () => {};
   onChunkUnloaded: (cx: number, cy: number) => void = () => {};
@@ -82,7 +167,30 @@ export class Terrain {
 
   /** Hauteur du sol en (x, y) */
   heightAt(x: number, y: number): number {
-    return groundHeight(x, y);
+    return this.voxel ? voxelGroundHeight(x, y, this.wounds) : groundHeight(x, y);
+  }
+
+  /**
+   * Arrache un bloc du sol en (x, y) (terrain cubique seulement). Le chunk concerné, et son voisin si la colonne est
+   * au bord, sont reconstruits à l'image suivante. Renvoie true si le sol a changé.
+   */
+  dig(x: number, y: number): boolean {
+    if (!this.voxel) return false;
+    const { blockSize, chunkSize } = CFG.terrain;
+    const bx = Math.floor(x / blockSize);
+    const by = Math.floor(y / blockSize);
+    if (!this.wounds.dig(bx, by)) return false;
+    const n = Math.round(chunkSize / blockSize);
+    const cx = Math.floor(bx / n);
+    const cy = Math.floor(by / n);
+    this.dirty.add(key(cx, cy));
+    const lx = bx - cx * n;
+    const ly = by - cy * n;
+    if (lx === 0) this.dirty.add(key(cx - 1, cy));
+    if (lx === n - 1) this.dirty.add(key(cx + 1, cy));
+    if (ly === 0) this.dirty.add(key(cx, cy - 1));
+    if (ly === n - 1) this.dirty.add(key(cx, cy + 1));
+    return true;
   }
 
   get loadedCount(): number { return this.chunks.size; }
@@ -114,6 +222,19 @@ export class Terrain {
       const [cx, cy] = this.queue.shift()!;
       this.load(cx, cy);
     }
+
+    // Chunks à reconstruire après des blessures
+    for (const k of this.dirty) {
+      const chunk = this.chunks.get(k);
+      if (!chunk) continue;
+      chunk.mesh.geometry.dispose();
+      chunk.mesh.geometry = this.buildGeometry(chunk.cx, chunk.cy);
+    }
+    this.dirty.clear();
+  }
+
+  private buildGeometry(cx: number, cy: number): THREE.BufferGeometry {
+    return this.voxel ? buildVoxelGeometry(cx, cy, this.wounds) : buildChunkGeometry(cx, cy);
   }
 
   private refresh(pcx: number, pcy: number): void {
@@ -141,7 +262,7 @@ export class Terrain {
 
   private load(cx: number, cy: number): void {
     if (this.chunks.has(key(cx, cy))) return;
-    const mesh = new THREE.Mesh(buildChunkGeometry(cx, cy), this.material);
+    const mesh = new THREE.Mesh(this.buildGeometry(cx, cy), this.material);
     mesh.matrixAutoUpdate = false;
     this.group.add(mesh);
     this.chunks.set(key(cx, cy), { cx, cy, mesh });
@@ -158,6 +279,8 @@ export class Terrain {
   clear(): void {
     for (const chunk of [...this.chunks.values()]) this.unload(chunk);
     this.queue = [];
+    this.wounds.clear();
+    this.dirty.clear();
     this.lastCx = Number.MAX_SAFE_INTEGER;
     this.lastCy = Number.MAX_SAFE_INTEGER;
   }
