@@ -5,8 +5,8 @@ import { hdrBoost } from '../render/hdr';
 import { SeparationGrid, type Body } from './separation';
 import type { Game } from './game';
 import {
-  DEFAULT_SCHEDULE, getScaling, isLull, isWaveActive,
-  type EnemyType, type Scaling, type Schedule, type WaveEntry,
+  DEFAULT_SCHEDULE, getScaling, isWaveActive, wavePhase,
+  type EnemyType, type Scaling, type Schedule, type WaveEntry, type WavePhase,
 } from './waves';
 
 const ENEMY_GEOMETRY = new THREE.BoxGeometry(100, 100, 100);
@@ -372,9 +372,14 @@ export class EnemyManager {
 
   /** Appelé quand une vague démarre (bannière d'annonce) */
   onWaveStart: (wave: WaveEntry) => void = () => {};
-  /** Appelé au début de chaque accalmie */
-  onLull: () => void = () => {};
+  /** Appelé à chaque changement de phase (montée, déferlante, accalmie), avec le numéro de vague */
+  onPhase: (phase: WavePhase, index: number) => void = () => {};
+  private phaseNow: WavePhase = 'lull';
+  private phaseIndex = -1;
   private inLull = false;
+
+  /** Phase en cours du rythme des vagues */
+  get phase(): WavePhase { return this.phaseNow; }
 
   /** Accalmie en cours (la terre reprend son souffle) */
   get lull(): boolean { return this.inLull; }
@@ -430,11 +435,19 @@ export class EnemyManager {
     const now = game.runTime;
     const scaling = getScaling(this.schedule, now);
 
-    // Accalmie: aucune apparition; les vagues reprennent leur rythme à la fin
-    const lull = isLull(this.schedule, now);
-    if (lull && !this.inLull) this.onLull();
-    this.inLull = lull;
-    if (lull) return;
+    // Rythme: montée, déferlante, accalmie. Pas d'apparition pendant une accalmie.
+    const moment = wavePhase(this.schedule, now);
+    const changed = moment.phase !== this.phaseNow || moment.index !== this.phaseIndex;
+    this.phaseNow = moment.phase;
+    this.phaseIndex = moment.index;
+    this.inLull = moment.phase === 'lull';
+    if (changed && moment.index >= 0) {
+      this.onPhase(moment.phase, moment.index);
+      // La déferlante démarre d'un coup: chaque vague active lâche un groupe tout de suite
+      if (moment.phase === 'surge') for (const st of this.waveStates) if (st.nextSpawn > now) st.nextSpawn = now;
+    }
+    if (this.inLull) return;
+    const surging = moment.phase === 'surge';
 
     waves.forEach((wave, i) => {
       const state = this.waveStates[i];
@@ -455,15 +468,16 @@ export class EnemyManager {
         }
       }
       if (now >= state.nextSpawn) {
-        for (let k = 0; k < wave.perInterval; k++) this.spawn(wave, scaling, game);
-        state.nextSpawn = now + waveInterval(wave, waves, now);
+        for (let k = 0; k < wave.perInterval; k++) this.spawn(wave, scaling, game, surging);
+        state.nextSpawn = now + waveInterval(wave, waves, now) / Math.max(0.05, moment.intensity);
       }
     });
   }
 
-  private spawn(wave: WaveEntry, scaling: Scaling, game: Game): void {
+  private spawn(wave: WaveEntry, scaling: Scaling, game: Game, surging = false): void {
     if (this.list.length >= CFG.spawner.maxEnemies) return;
-    if (wave.maxAlive > 0 && this.count(wave.type.id) >= wave.maxAlive) return;
+    // Pendant une déferlante, les plafonds par type sont doublés
+    if (wave.maxAlive > 0 && this.count(wave.type.id) >= wave.maxAlive * (surging ? 2 : 1)) return;
 
     const [x, y, z] = this.spawnLocation(wave.type, game);
     const enemy = this.spawnAt(wave.type, scaling, x, y, z);
@@ -552,5 +566,7 @@ export class EnemyManager {
     this.waveStates = [];
     this.recycleTimer = 0;
     this.inLull = false;
+    this.phaseNow = 'lull';
+    this.phaseIndex = -1;
   }
 }

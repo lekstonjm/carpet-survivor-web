@@ -38,6 +38,35 @@ export interface WaveEntry {
   pairs?: boolean;
 }
 
+/**
+ * Rythme d'une vague, répété sans fin à partir de firstWave:
+ * - montée (build s): la pression part de buildFloor et monte en courbe (lente puis rapide) jusqu'à 1;
+ * - déferlante (surge s): apparitions surgeBase fois plus rapides, + surgeGrowth à chaque vague (au plus surgeMax);
+ * - accalmie (lull s): aucune nouvelle apparition, le temps de nettoyer et de ramasser.
+ */
+export interface Pacing {
+  firstWave: number;
+  build: number;
+  surge: number;
+  lull: number;
+  buildFloor: number;
+  surgeBase: number;
+  surgeGrowth: number;
+  surgeMax: number;
+}
+
+export type WavePhase = 'build' | 'surge' | 'lull';
+
+export interface WaveMoment {
+  /** Numéro de la vague (0 = première); -1 avant la première */
+  index: number;
+  phase: WavePhase;
+  /** Avancement dans la phase, 0..1 */
+  progress: number;
+  /** Multiplicateur de cadence d'apparition (0 pendant une accalmie) */
+  intensity: number;
+}
+
 export interface Scaling {
   health: number;
   damage: number;
@@ -47,12 +76,8 @@ export interface Scaling {
 
 export interface Schedule {
   waves: WaveEntry[];
-  /** Accalmies [début, fin[ en secondes: aucune nouvelle apparition (les ennemis déjà là restent) */
-  lulls: [number, number][];
-  /** Après les vagues d'introduction: cycle sans fin d'assauts et d'accalmies, à partir de cycleStart */
-  cycleStart: number;
-  cycleAssault: number;
-  cycleLull: number;
+  /** Rythme des vagues: montée, déferlante, accalmie */
+  pacing: Pacing;
   hpPerMinute: number;
   damagePerMinute: number;
   speedPerMinute: number;
@@ -81,35 +106,61 @@ export const ARC: EnemyType = {
 };
 
 /**
- * Calendrier: un nouveau type d'ennemi toutes les 40 s, du plus simple au plus dur (Grunt, Tank, Arc, Bomber, Fast),
- * chaque fois précédé d'une accalmie de 10 s pour souffler et ramasser les bulles. Ensuite, cycle sans fin:
- * 30 s d'assaut avec tous les types, 10 s d'accalmie.
+ * Calendrier: une vague toutes les 80 s (45 s de montée, 15 s de déferlante, 20 s d'accalmie). Chacune des cinq
+ * premières introduit un nouveau rocher, du plus simple au plus dur (Mottes, Granit, Magnétite, Magma, Silex),
+ * la sixième une nuée de Mottes; ensuite les vagues continuent avec tous les rochers, de plus en plus violentes.
  */
+const WAVE_PERIOD = 80;
+const waveStart = (i: number): number => 5 + i * WAVE_PERIOD;
+
 export const DEFAULT_SCHEDULE: Schedule = {
   waves: [
-    { start: 5, end: 0, type: GRUNT, interval: 1.5, perInterval: 1, maxAlive: 0 },
-    { start: 45, end: 0, type: TANK, interval: 7, perInterval: 1, maxAlive: 3 },
-    { start: 85, end: 0, type: ARC, interval: 10, perInterval: 1, maxAlive: 6, pairs: true },
-    { start: 125, end: 0, type: BOMBER, interval: 5, perInterval: 1, maxAlive: 4 },
-    { start: 165, end: 0, type: FAST, interval: 3, perInterval: 1, maxAlive: 0 },
-    { start: 205, end: 0, type: GRUNT, interval: 4, perInterval: 3, maxAlive: 0 },
+    { start: waveStart(0), end: 0, type: GRUNT, interval: 1.5, perInterval: 1, maxAlive: 0 },
+    { start: waveStart(1), end: 0, type: TANK, interval: 7, perInterval: 1, maxAlive: 3 },
+    { start: waveStart(2), end: 0, type: ARC, interval: 10, perInterval: 1, maxAlive: 6, pairs: true },
+    { start: waveStart(3), end: 0, type: BOMBER, interval: 5, perInterval: 1, maxAlive: 4 },
+    { start: waveStart(4), end: 0, type: FAST, interval: 3, perInterval: 1, maxAlive: 0 },
+    { start: waveStart(5), end: 0, type: GRUNT, interval: 4, perInterval: 3, maxAlive: 0 },
   ],
-  lulls: [[35, 45], [75, 85], [115, 125], [155, 165], [195, 205]],
-  cycleStart: 205,
-  cycleAssault: 30,
-  cycleLull: 10,
+  pacing: {
+    firstWave: waveStart(0),
+    build: 45,
+    surge: 15,
+    lull: 20,
+    buildFloor: 0.35,
+    surgeBase: 2.6,
+    surgeGrowth: 0.25,
+    surgeMax: 4,
+  },
   hpPerMinute: 0.6,
   damagePerMinute: 0.3,
   speedPerMinute: 0.05,
   xpPerMinute: 0.25,
 };
 
+/** Où en est-on du rythme des vagues à l'instant `seconds` (fonction pure, testée) */
+export function wavePhase(schedule: Schedule, seconds: number): WaveMoment {
+  const p = schedule.pacing;
+  if (seconds < p.firstWave) return { index: -1, phase: 'lull', progress: 0, intensity: 0 };
+  const period = p.build + p.surge + p.lull;
+  const elapsed = seconds - p.firstWave;
+  const index = Math.floor(elapsed / period);
+  const local = elapsed - index * period;
+  if (local < p.build) {
+    const progress = local / p.build;
+    // Montée non linéaire: lente au début, puis de plus en plus pressante
+    return { index, phase: 'build', progress, intensity: p.buildFloor + (1 - p.buildFloor) * progress * progress };
+  }
+  if (local < p.build + p.surge) {
+    const progress = (local - p.build) / p.surge;
+    return { index, phase: 'surge', progress, intensity: Math.min(p.surgeMax, p.surgeBase + p.surgeGrowth * index) };
+  }
+  return { index, phase: 'lull', progress: (local - p.build - p.surge) / p.lull, intensity: 0 };
+}
+
 /** Accalmie en cours: pas de nouvelle apparition */
 export function isLull(schedule: Schedule, seconds: number): boolean {
-  for (const [from, to] of schedule.lulls) if (seconds >= from && seconds < to) return true;
-  if (seconds < schedule.cycleStart) return false;
-  const period = schedule.cycleAssault + schedule.cycleLull;
-  return (seconds - schedule.cycleStart) % period >= schedule.cycleAssault;
+  return wavePhase(schedule, seconds).phase === 'lull';
 }
 
 export function getScaling(schedule: Schedule, seconds: number): Scaling {
