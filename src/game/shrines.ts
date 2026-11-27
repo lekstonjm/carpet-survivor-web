@@ -306,7 +306,8 @@ export class Shrines {
     const scaling = getScaling(game.enemies.scheduleData, game.runTime);
     for (const type of shrineWave(level).slice(0, room)) {
       const a = rand(0, Math.PI * 2);
-      const r = rand(300, 900);
+      // Assez loin du pilier pour que le cratère d'arrachement ne le déchausse pas
+      const r = rand(650, 1100);
       const x = shrine.site.x + Math.cos(a) * r;
       const y = shrine.site.y + Math.sin(a) * r;
       const z = game.terrain.heightAt(x, y) + rand(300, 1300);

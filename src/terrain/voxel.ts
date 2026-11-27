@@ -32,15 +32,27 @@ export class Wounds {
 
   /** Arrache un bloc de plus (jusqu'à la profondeur max). Renvoie true si la colonne a changé. */
   dig(bx: number, by: number): boolean {
+    return this.change(bx, by, 1);
+  }
+
+  /** Relève la colonne d'un bloc (bourrelet de terre autour d'un cratère). Renvoie true si elle a changé. */
+  raise(bx: number, by: number): boolean {
+    return this.change(bx, by, -1);
+  }
+
+  /** Profondeur +1 (creuser) ou -1 (relever), bornée par maxWoundDepth et maxRaise */
+  private change(bx: number, by: number, delta: 1 | -1): boolean {
     const k = columnKey(bx, by);
     const d = this.depth.get(k) ?? 0;
-    if (d >= CFG.terrain.maxWoundDepth) return false;
+    const next = d + delta;
+    if (next > CFG.terrain.maxWoundDepth || next < -CFG.terrain.maxRaise) return false;
     // Mémoire bornée: au-delà, on oublie les plus anciennes blessures (ordre d'insertion d'une Map)
     if (d === 0 && this.depth.size >= CFG.terrain.maxWounds) {
       const oldest = this.depth.keys().next().value;
       if (oldest !== undefined) this.depth.delete(oldest);
     }
-    this.depth.set(k, d + 1);
+    if (next === 0) this.depth.delete(k);
+    else this.depth.set(k, next);
     return true;
   }
 
@@ -62,21 +74,26 @@ export function voxelGroundHeight(x: number, y: number, wounds?: Wounds): number
 }
 
 /**
- * Colonnes arrachées quand un rocher s'envole: la colonne centrale (creusée de `centerDepth` blocs) et les colonnes
- * voisines à moins de `radius` blocs, chacune avec la probabilité `chance` (cratère irrégulier). Fonction pure, testée.
- * Renvoie la liste [dx, dy, profondeur] relative à la colonne centrale.
+ * Cratère d'impact quand un rocher s'envole: une cuvette pleine (toutes les colonnes à moins de `radius` blocs sont
+ * creusées, plus profond au centre: `centerDepth` blocs) entourée d'un bourrelet de terre relevée d'un bloc.
+ * Le bord est un peu irrégulier. Fonction pure, testée.
+ * Renvoie la liste [dx, dy, profondeur] relative à la colonne centrale (profondeur -1: colonne relevée).
  */
 export function craterPattern(
-  radius: number, centerDepth: number, chance: number, random: () => number = Math.random,
+  radius: number, centerDepth: number, rimChance: number, random: () => number = Math.random,
 ): [number, number, number][] {
-  const out: [number, number, number][] = [[0, 0, centerDepth]];
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      if (dx === 0 && dy === 0) continue;
-      const d = Math.hypot(dx, dy);
-      if (d > radius + 0.5) continue;
-      // Plus on s'éloigne, moins la colonne a de chances de sauter
-      if (random() < chance * (1 - (d - 1) / (radius + 1))) out.push([dx, dy, 1]);
+  const out: [number, number, number][] = [];
+  const reach = Math.ceil(radius + 1);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      // Distance un peu bruitée pour un bord moins géométrique (le centre reste toujours creusé)
+      const d = Math.hypot(dx, dy) + (dx === 0 && dy === 0 ? 0 : (random() - 0.5) * 0.5);
+      if (d <= radius) {
+        const t = d / (radius + 0.5);
+        out.push([dx, dy, Math.max(1, Math.round(centerDepth * (1 - t * t)))]);
+      } else if (d <= radius + 1 && random() < rimChance) {
+        out.push([dx, dy, -1]);
+      }
     }
   }
   return out;

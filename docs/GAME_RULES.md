@@ -47,7 +47,7 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   usage; « Plus tard » ne la consomme pas.
 - **Défense**: tant qu'elle n'a pas servi, une balise se défend quand le tapis est à moins de 3500 (horizontalement):
   - **Vagues**: une première 1 s après l'approche, puis toutes les 7 à 11 s, de 2 + niveau du joueur ennemis
-    (12 au plus) apparus autour d'elle. Les types se débloquent avec le niveau, dans l'ordre de difficulté:
+    (12 au plus) apparus autour d'elle (650 – 1100 du pilier). Les types se débloquent avec le niveau, dans l'ordre de difficulté:
     Grunts seuls au niveau 1, Tanks dès le niveau 2 (8 % par niveau au-delà du premier, 30 % au plus), Bombers dès
     le niveau 3 (12 %), Fast dès le niveau 4 (10 % par niveau au-delà du troisième, 30 % au plus). Les balises
     se défendent aussi pendant les accalmies. Plafond par balise: 6 + 2 × niveau ennemis en vie.
@@ -131,11 +131,14 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
   la hauteur du relief en son centre, arrondie au bloc. Seules les faces visibles sont construites (dessus, et flancs
   vers les colonnes plus basses). La hauteur du sol est celle du dessus de la colonne.
 - **La terre en colère**: chaque rocher (ennemi) s'arrache du sol à l'endroit où il apparaît, en creusant un
-  **cratère**: la colonne centrale et, au hasard, les colonnes voisines (65 % de chances pour les plus proches, moins
-  en s'éloignant). Rayon d'un bloc et centre creusé d'un bloc pour les rochers normaux; rayon de deux blocs et centre
-  creusé de deux pour les gros (Tank). Les blocs arrachés sont projetés en l'air en tournoyant puis retombent
-  (débris purement visuels), dans une gerbe de poussière. Trous de terre sombre, jusqu'à 3 blocs de profondeur pour
-  une même colonne. Le rocher s'élève en tournoyant jusqu'à sa hauteur d'apparition en 0,55 s avant de chasser. Les cicatrices restent pendant
-  toute la partie (6000 colonnes au plus).
+  **cratère d'impact**: une cuvette pleine (toutes les colonnes à moins du rayon sont creusées, plus profond au centre)
+  entourée d'un bourrelet de terre relevée d'un bloc (75 % des colonnes du pourtour), au bord un peu irrégulier.
+  Rayon = 1 + taille du rocher en blocs (Fast 1,6, Grunt 2, Tank 3), profondeur au centre = 1 + taille arrondie
+  (2 blocs, 3 pour un Tank). Une partie des blocs arrachés (60 % des colonnes) est projetée en l'air en tournoyant
+  puis retombe (débris purement visuels), dans une gerbe de poussière. Une colonne peut être creusée jusqu'à 4 blocs
+  et relevée de 2 au plus; les cicatrices restent toute la partie (20 000 colonnes au plus). Le rocher s'élève en
+  tournoyant jusqu'à sa hauteur d'apparition en 0,55 s avant de chasser.
+- Les ennemis des vagues des balises apparaissent à 650 – 1100 du pilier, pour que leurs cratères ne le déchaussent
+  pas.
 - `?terrain=lisse` dans l'adresse revient à l'ancien relief lisse (même triangulation que la version Unreal), sans
   arrachement.
