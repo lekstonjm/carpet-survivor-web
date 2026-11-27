@@ -111,6 +111,10 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
   de suite s'il touche le tapis: 30 × difficulté au tapis s'il est à moins de 550. Abattu par le joueur (tir, nova,
   satellite...), il explose aussi mais **sans blesser le tapis**. Dans les deux cas, l'explosion inflige 6 aux ennemis
   dans le rayon: les Bombers voisins explosent à leur tour (réaction en chaîne). Ces victimes ne lâchent pas d'XP.
+  L'onde de choc **creuse un cratère** dans le sol sous l'explosion (terrain cubique): rayon 3,2 blocs au ras du sol,
+  de plus en plus petit avec la hauteur, aucun au-delà de ~1000 au-dessus du sol (rayon < 1 bloc). Profondeur au
+  centre 3 blocs (2 pour un petit cratère), bourrelet et blocs projetés comme pour un arrachement. Les cratères
+  d'une réaction en chaîne se fondent en un grand cratère.
 - **Arc**: apparaît par paire, côte à côte, et se rapproche de son partenaire s'il s'en éloigne à plus de 650. Deux
   Arcs à moins de 1100 l'un de l'autre sont reliés par un arc électrique; le traverser électrocute le tapis
   (un choc de 8 × difficulté toutes les 0,25 s, épaisseur dangereuse 45 + rayon du tapis). Les autres ennemis qui

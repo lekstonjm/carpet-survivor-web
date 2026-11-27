@@ -7,6 +7,7 @@ import { Terrain } from '../terrain/terrain';
 import type { Hud } from '../ui/hud';
 import type { Input } from '../ui/input';
 import { EnemyManager, type Enemy } from './enemies';
+import { blastCraterRadius } from '../terrain/voxel';
 import { Arcs } from './arcs';
 import { Debris } from './debris';
 import { Orbs } from './orbs';
@@ -240,6 +241,16 @@ export class Game {
     const color: [number, number, number] = [1, 0.5, 0.1];
     this.particles.burst(enemy.x, enemy.y, enemy.z, color, 40, 1400, 140, 0.7, 8);
     this.particles.ring(enemy.x, enemy.y, enemy.z, color, 48, b.radius * 2.9, 120, 0.45);
+
+    // L'onde de choc creuse le sol sous l'explosion: grand cratère au ras du sol, rien si elle a lieu trop haut
+    const ground = this.terrain.heightAt(enemy.x, enemy.y);
+    const craterRadius = blastCraterRadius(enemy.z - ground, b.craterRadius, b.craterReach);
+    if (craterRadius > 0 && this.terrain.voxel) {
+      this.terrain.crater(enemy.x, enemy.y, craterRadius, craterRadius >= 2 ? 3 : 2, (bx, by, top, c) => {
+        this.debris.throwBlock(bx, by, top, enemy.x, enemy.y, c);
+      });
+      this.particles.burst(enemy.x, enemy.y, ground + 30, [0.85, 0.62, 0.35], 18, 900, 120, 0.8, 1.2);
+    }
 
     const p = this.player;
     if (hurtsPlayer && Math.hypot(p.x - enemy.x, p.y - enemy.y, p.z - enemy.z) <= b.radius + p.radius) {

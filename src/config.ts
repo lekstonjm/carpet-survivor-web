@@ -127,6 +127,8 @@ export const CFG = {
     fuseTime: 0.7, // clignote puis explose
     radius: 550, // rayon de l'explosion
     enemyDamage: 6, // dégâts aux autres ennemis (réaction en chaîne entre Bombers)
+    craterRadius: 3.2, // rayon (en blocs) du cratère creusé par une explosion au ras du sol
+    craterReach: 1500, // au-delà de cette hauteur au-dessus du sol, l'explosion ne creuse plus
   },
 
   arc: {
