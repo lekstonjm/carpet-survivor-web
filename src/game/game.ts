@@ -58,6 +58,8 @@ export class Game {
   readonly particles: Particles;
 
   private novaTimer = 0;
+  /** Colère de la terre (0..1), lissée: teinte le ciel */
+  private anger = 0;
   private threatTimer = 0;
   private cameraReady = false;
   private readonly cameraPos = new THREE.Vector3();
@@ -77,7 +79,7 @@ export class Game {
     this.terrain.onChunkLoaded = (cx, cy) => this.shrines.onChunkLoaded(cx, cy);
     this.terrain.onChunkUnloaded = (cx, cy) => this.shrines.onChunkUnloaded(cx, cy);
 
-    this.enemies.onWaveStart = (wave) => this.hud.banner(`Nouvelle vague : ${wave.type.name}`);
+    this.enemies.onWaveStart = (wave) => this.hud.banner(`La terre se soulève : ${wave.type.name}`);
     // Terre en colère: chaque rocher s'arrache du sol, laissant un trou et une gerbe de poussière
     this.enemies.onEmerge = (x, y, scale) => {
       if (!this.terrain.voxel) return null;
@@ -89,7 +91,7 @@ export class Game {
       this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
-    this.enemies.onLull = () => this.hud.banner('Accalmie : ramasse tes bulles !', 2.5);
+    this.enemies.onLull = () => this.hud.banner('Accalmie : la terre reprend son souffle', 2.5);
 
     const scene = gr.scene;
     scene.add(
@@ -125,6 +127,8 @@ export class Game {
     this.runTime = 0;
     this.kills = 0;
     this.novaTimer = 0;
+    this.anger = 0;
+    this.gr.setAnger(0);
     this.threatTimer = 0;
     this.cameraReady = false;
 
@@ -145,6 +149,12 @@ export class Game {
 
   private simulate(dt: number): void {
     this.runTime += dt;
+
+    // La colère monte avec la difficulté et retombe un peu pendant les accalmies
+    const scaling = getScaling(this.enemies.scheduleData, this.runTime);
+    const target = Math.min(1, (scaling.health - 1) / 3) * (this.enemies.lull ? 0.55 : 1);
+    this.anger += (target - this.anger) * Math.min(1, dt * 0.6);
+    this.gr.setAnger(this.anger);
 
     this.player.update(dt, this.input.read(), this.stats, this.terrain);
     this.terrain.update(this.player.x, this.player.y);
@@ -254,7 +264,7 @@ export class Game {
 
   collectXp(value: number): void {
     if (this.progression.addXp(value)) {
-      this.hud.message('Barre pleine ! Les balises sont ouvertes : touches-en une pour choisir une amélioration', 4);
+      this.hud.message('Barre pleine ! Les points d\'acupuncture s\'ouvrent : va y planter une aiguille', 4);
     }
   }
 
@@ -289,7 +299,7 @@ export class Game {
     const options = pool.slice(0, 3);
 
     this.hud.showChoices(
-      'Balise - choisis une amélioration',
+      'Aiguille plantée : choisis une amélioration',
       options,
       (skill: Upgrade) => {
         this.stats.apply(skill);

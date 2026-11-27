@@ -10,6 +10,9 @@ THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 export const SKY_HORIZON = new THREE.Color(0xf2d9a8);
 const SKY_ZENITH = new THREE.Color(0x5aa7e0);
+// Ciel de la terre en colère: horizon brûlé, zénith pourpre
+const ANGRY_HORIZON = new THREE.Color(0xe08a62);
+const ANGRY_ZENITH = new THREE.Color(0x7a3c62);
 
 /** Dôme de ciel en dégradé, qui suit la caméra */
 function createSky(): THREE.Mesh {
@@ -18,8 +21,8 @@ function createSky(): THREE.Mesh {
     depthWrite: false,
     fog: false,
     uniforms: {
-      uHorizon: { value: SKY_HORIZON },
-      uZenith: { value: SKY_ZENITH },
+      uHorizon: { value: SKY_HORIZON.clone() },
+      uZenith: { value: SKY_ZENITH.clone() },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -54,6 +57,8 @@ export class GameRenderer {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private readonly quality: Quality;
+  /** Couleur de l'horizon (fond et brouillard), qui suit la colère de la terre */
+  private readonly horizon = SKY_HORIZON.clone();
 
   constructor(private readonly parent: HTMLElement, quality: Quality) {
     this.quality = quality;
@@ -69,7 +74,7 @@ export class GameRenderer {
     this.camera = new THREE.PerspectiveCamera(CFG.camera.fov, 1, 20, 36000);
     this.scene.add(this.camera);
 
-    this.scene.background = SKY_HORIZON;
+    this.scene.background = this.horizon;
     this.scene.add(this.sky);
 
     const sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
@@ -93,7 +98,17 @@ export class GameRenderer {
   /** Distance de vue des chunks: règle le brouillard qui masque leur apparition */
   setViewDistance(chunks: number): void {
     const far = Math.max(1, chunks - 0.6) * CFG.terrain.chunkSize;
-    this.scene.fog = new THREE.Fog(SKY_HORIZON, far * 0.45, far);
+    this.scene.fog = new THREE.Fog(this.horizon, far * 0.45, far);
+  }
+
+  /** Colère de la terre, de 0 (ciel clair) à 1 (ciel brûlé et pourpre): teinte le ciel, le fond et le brouillard */
+  setAnger(anger: number): void {
+    const a = Math.min(1, Math.max(0, anger));
+    this.horizon.copy(SKY_HORIZON).lerp(ANGRY_HORIZON, a);
+    const u = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    (u.uHorizon.value as THREE.Color).copy(this.horizon);
+    (u.uZenith.value as THREE.Color).copy(SKY_ZENITH).lerp(ANGRY_ZENITH, a);
+    if (this.scene.fog) (this.scene.fog as THREE.Fog).color.copy(this.horizon);
   }
 
   resize(): void {

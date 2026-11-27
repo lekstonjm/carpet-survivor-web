@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { DEG, rand } from '../math';
+import { hdrBoost } from '../render/hdr';
 import { SeparationGrid, type Body } from './separation';
 import type { Game } from './game';
 import {
@@ -9,6 +10,19 @@ import {
 } from './waves';
 
 const ENEMY_GEOMETRY = new THREE.BoxGeometry(100, 100, 100);
+/** Veines lumineuses le long des arêtes du rocher (légèrement en saillie pour ne pas scintiller) */
+const VEIN_GEOMETRY = new THREE.EdgesGeometry(new THREE.BoxGeometry(102, 102, 102));
+const VEIN_MATERIALS = new Map<string, THREE.LineBasicMaterial>();
+
+function veinMaterial(type: EnemyType): THREE.LineBasicMaterial {
+  let m = VEIN_MATERIALS.get(type.id);
+  if (!m) {
+    const b = hdrBoost(6);
+    m = new THREE.LineBasicMaterial({ color: new THREE.Color(type.color[0] * b, type.color[1] * b, type.color[2] * b), fog: false });
+    VEIN_MATERIALS.set(type.id, m);
+  }
+  return m;
+}
 const SPAWN_POP_DURATION = 0.35;
 const KICK_COLOR: [number, number, number] = [1, 0.85, 0.6];
 
@@ -99,10 +113,12 @@ export class Enemy implements Body {
     // Un cube de 100 uu a un rayon englobant de ~87; on garde une tolérance un peu plus serrée
     this.hitRadius = 62 * type.scale;
 
-    this.baseColor = new THREE.Color(type.color[0], type.color[1], type.color[2]);
-    this.baseEmissive = this.baseColor.clone().multiplyScalar(0.28);
+    // Rocher en colère: la pierre de sa matière, une lueur de sa couleur, des veines lumineuses aux arêtes
+    this.baseColor = new THREE.Color(type.rock);
+    this.baseEmissive = new THREE.Color(type.color[0], type.color[1], type.color[2]).multiplyScalar(0.12);
     this.material = new THREE.MeshLambertMaterial({ color: this.baseColor, emissive: this.baseEmissive.clone() });
     this.mesh = new THREE.Mesh(ENEMY_GEOMETRY, this.material);
+    this.mesh.add(new THREE.LineSegments(VEIN_GEOMETRY, veinMaterial(type)));
     this.mesh.scale.setScalar(this.targetScale * 0.2);
     this.behavior = pickBehavior(type.id);
     this.syncMesh();
@@ -359,6 +375,9 @@ export class EnemyManager {
   /** Appelé au début de chaque accalmie */
   onLull: () => void = () => {};
   private inLull = false;
+
+  /** Accalmie en cours (la terre reprend son souffle) */
+  get lull(): boolean { return this.inLull; }
 
   get scheduleData(): Schedule { return this.schedule; }
 

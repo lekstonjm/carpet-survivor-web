@@ -6,6 +6,20 @@ version Unreal (`lekstonjm/carpet-survivor`): quand une règle change dans l'une
 Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`src/config.ts`](../src/config.ts) et
 [`src/game/waves.ts`](../src/game/waves.ts).
 
+## Univers
+
+- **La terre est en colère** et lance contre le joueur des rochers arrachés à son sol. Le joueur est un
+  **guérisseur** sur un tapis volant: il ne la combat pas pour la détruire mais pour l'apaiser, en plantant des
+  aiguilles sur ses **points d'acupuncture** (les balises).
+- Les rochers (noms affichés): Grunt = **Mottes** (argile, veines rouges), Fast = **Silex** (pierre sombre, veines
+  jaunes), Tank = **Granit** (pierre grise, veines violettes), Bomber = **Magma** (basalte noir, veines orange),
+  Arc = **Magnétite** (pierre bleu sombre, veines cyan). Chaque rocher est un cube de sa matière, avec des veines
+  lumineuses de sa couleur le long des arêtes.
+- **Colère** (affichée « Colère x… », c'est la difficulté): le ciel, le fond et le brouillard virent au rouge brûlé
+  et au pourpre quand elle monte (teinte maximale à Colère x4), et s'éclaircissent un peu pendant les accalmies.
+- Bannières: « La terre se soulève : *rochers* » au début d'une vague, « Accalmie : la terre reprend son souffle »,
+  « La terre protège ce point ! » quand un point se défend, « La terre s'apaise… » quand une aiguille est plantée.
+
 ## Le tapis
 
 - Vol inertiel: vitesse max 2000, accélération 2000, décélération 1500.
@@ -38,9 +52,11 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 
 ## Balises
 
-- Des balises (pilier + faisceau lumineux) sont réparties dans le monde: environ 2,5 % des chunks, jamais à moins de
+- Des balises, les **points d'acupuncture** (nœud d'énergie flottant + faisceau lumineux), sont réparties dans le monde: environ 2,5 % des chunks, jamais à moins de
   2 chunks de l'origine, positions déterministes.
-- **Fermées (rouges)** tant que la barre d'XP n'est pas pleine, **ouvertes (bleues)** quand elle l'est. Barre
+- **Fermées (rouges)** tant que la barre d'XP n'est pas pleine, **ouvertes (bleues)** quand elle l'est. Y passer barre
+  pleine y **plante une aiguille**: une aiguille dorée tombe du ciel et traverse le nœud, qui devient vert jade et
+  paisible (le faisceau s'éteint, onde d'apaisement). Barre
   pleine, une flèche sous le chrono indique la balise pas encore utilisée la plus proche, avec sa distance.
 - Toucher une balise ouverte (450 uu horizontalement, quelle que soit l'altitude) ouvre un choix de 3 améliorations
   tirées parmi les bonus de base et les compétences, et fait passer au niveau suivant. La balise s'éteint après
