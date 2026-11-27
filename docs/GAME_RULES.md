@@ -114,8 +114,8 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
 - **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
   allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
   (les Mottes du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).
-- **Colère** (difficulté) par minute de jeu: PV +60 % (sauf les Mottes, dont les PV restent à 1: une balle les tue
-  toujours), dégâts +30 %, vitesse +5 %, XP +25 %.
+- **Colère** (difficulté) par minute de jeu: PV +60 % (sauf les Mottes et les Silex, dont les PV restent à 1: une balle
+  les tue toujours), dégâts +30 %, vitesse +5 %, XP +25 %.
 - Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
 - Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
 - **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout

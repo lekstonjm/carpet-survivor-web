@@ -63,7 +63,7 @@ export const GRUNT: EnemyType = {
   id: 'grunt', name: 'Mottes', color: [0.9, 0.2, 0.15], rock: 0x8a5a3c, hp: 1, fixedHp: true, speed: 1150, damage: 10, xp: 1, scale: 1,
 };
 export const FAST: EnemyType = {
-  id: 'fast', name: 'Silex', color: [0.95, 0.8, 0.1], rock: 0x5a5b62, hp: 1, speed: 1900, damage: 5, xp: 1, scale: 0.6,
+  id: 'fast', name: 'Silex', color: [0.95, 0.8, 0.1], rock: 0x5a5b62, hp: 1, fixedHp: true, speed: 1900, damage: 5, xp: 1, scale: 0.6,
   heightMin: 100, heightMax: 600,
 };
 export const TANK: EnemyType = {

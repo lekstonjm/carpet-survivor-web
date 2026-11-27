@@ -323,9 +323,11 @@ describe('ennemis spéciaux', () => {
     expect(findArcPairs([p(0)], 1100)).toEqual([]);
   });
 
-  it('tue toujours une motte d’une seule balle, quelle que soit la colère', () => {
-    expect(GRUNT.fixedHp).toBe(true);
-    expect(GRUNT.hp).toBeLessThanOrEqual(CFG.spell.damage);
+  it('tue toujours une Motte ou un Silex d’une seule balle, quelle que soit la colère', () => {
+    for (const t of [GRUNT, FAST]) {
+      expect(t.fixedHp).toBe(true);
+      expect(t.hp).toBeLessThanOrEqual(CFG.spell.damage);
+    }
     expect(TANK.fixedHp).toBeFalsy(); // les autres rochers durcissent avec la colère
   });
 
