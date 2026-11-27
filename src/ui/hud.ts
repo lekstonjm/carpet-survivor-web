@@ -140,7 +140,10 @@ export class Hud {
   }
 
   /** Écran de choix (balise). Appelle onPick avec l'amélioration choisie, ou onSkip. */
-  showChoices(title: string, options: Upgrade[], onPick: (u: Upgrade) => void, onSkip: () => void): void {
+  showChoices(
+    title: string, options: Upgrade[], preview: (u: Upgrade) => string,
+    onPick: (u: Upgrade) => void, onSkip: () => void,
+  ): void {
     el('choice-title').textContent = title;
     const list = el('choice-list');
     list.replaceChildren();
@@ -152,7 +155,10 @@ export class Hud {
       name.textContent = option.name;
       const description = document.createElement('span');
       description.textContent = option.description;
-      button.append(name, description);
+      // Effet chiffré de ce choix, par rapport à ce qu'on a déjà
+      const effect = document.createElement('em');
+      effect.textContent = preview(option);
+      button.append(name, description, effect);
       button.addEventListener('click', () => {
         this.hideChoices();
         onPick(option);

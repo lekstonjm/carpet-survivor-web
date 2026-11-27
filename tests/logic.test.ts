@@ -210,6 +210,24 @@ describe('stats', () => {
     expect(new Set(SHRINE_POOL.map((k) => k.id)).size).toBe(SHRINE_POOL.length);
   });
 
+  it('affiche l’effet chiffré de chaque amélioration par rapport à l’existant', () => {
+    const s = new Stats();
+    const power = BASE_BONUSES.find((k) => k.id === 'power')!;
+    const multishot = SKILLS.find((k) => k.id === 'multishot')!;
+    const vitality = BASE_BONUSES.find((k) => k.id === 'vitality')!;
+    expect(s.preview(power)).toBe('aucun → +35 %');
+    s.apply(power);
+    expect(s.preview(power)).toBe('+35 % → +70 %');
+    expect(s.damageMult).toBeCloseTo(1.35, 6);
+    expect(s.preview(multishot)).toBe('Nouvelle compétence');
+    s.apply(multishot);
+    expect(s.preview(multishot)).toBe('Niveau 1 → 2');
+    expect(s.preview(vitality)).toBe('PV max 100 → 125');
+    s.apply(vitality);
+    expect(s.bonusHp).toBe(25);
+    expect(s.preview(vitality)).toBe('PV max 125 → 150');
+  });
+
   it('ajoute un satellite par niveau de la compétence', () => {
     const s = new Stats();
     const satellite = SKILLS.find((k) => k.id === 'satellite')!;

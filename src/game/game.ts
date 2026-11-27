@@ -312,10 +312,16 @@ export class Game {
     this.hud.showChoices(
       'Aiguille plantée : choisis une amélioration',
       options,
+      (u) => this.stats.preview(u),
       (skill: Upgrade) => {
         this.stats.apply(skill);
         this.progression.consume();
         this.player.heal(CFG.player.healOnLevel);
+        if (skill.stat === 'vitality') {
+          // Vitalité: PV max augmentés, et soin complet
+          this.player.maxHp = CFG.player.maxHp + this.stats.bonusHp;
+          this.player.hp = this.player.maxHp;
+        }
         this.state = 'playing';
         this.hud.message(`Niveau ${this.progression.level} : ${skill.name}`, 3);
         onCompleted();

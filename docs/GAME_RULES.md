@@ -71,7 +71,11 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
     0,9 s avant. L'onde est une sphère qui grandit à 1600 uu/s jusqu'à 2400: si son front passe sur le tapis, il
     perd **25 PV**. La fuir ou la laisser passer avant d'entrer.
 - Améliorations proposées:
-  - Bonus de base: Vol plus rapide +10 % · Tir rapide +12 % · Puissance +20 % · Aimant +15 %.
+  - Bonus de base: Vol plus rapide +15 % · Tir rapide +25 % · Puissance +35 % (les tirs grossissent avec leurs
+    dégâts, jusqu'à 2,2 fois) · Aimant +40 % · **Vitalité**: +25 PV max et soin complet.
+  - Chaque carte affiche l'effet chiffré du choix par rapport à l'existant (« +35 % → +70 % », « Niveau 1 → 2 »,
+    « PV max 100 → 125 », « Nouvelle compétence »). Sur un écran bas (téléphone en paysage), les trois cartes sont
+    côte à côte.
   - **Tirs multiples**: +1 projectile en éventail (10° d'écart).
   - **Tirs perforants**: les tirs traversent 1 ennemi de plus.
   - **Nova**: onde de choc autour du tapis toutes les 4 s (niveau +1: plus fréquente de 25 %, rayon +150), dégâts

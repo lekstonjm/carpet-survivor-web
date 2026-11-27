@@ -189,9 +189,11 @@ export class Projectiles {
 
   private render(): void {
     this.mesh.count = this.list.length;
-    const radius = CFG.spell.visualRadius;
+    const base = CFG.spell.visualRadius;
     for (let i = 0; i < this.list.length; i++) {
       const pr = this.list[i];
+      // La Puissance se voit: les tirs grossissent avec leurs dégâts (jusqu'à 2,2 fois)
+      const radius = base * Math.min(2.2, Math.sqrt(pr.damage / CFG.spell.damage));
       this.matrix.makeScale(radius, radius, radius);
       this.matrix.setPosition(pr.x, pr.y, pr.z);
       this.mesh.setMatrixAt(i, this.matrix);
