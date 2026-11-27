@@ -98,3 +98,12 @@ export function craterPattern(
   }
   return out;
 }
+
+/**
+ * Rayon (en blocs) du cratère creusé par une explosion à `height` au-dessus du sol: maximal au ras du sol,
+ * de plus en plus petit en altitude, nul (pas de cratère) en dessous d'un bloc. Fonction pure, testée.
+ */
+export function blastCraterRadius(height: number, maxRadius: number, reach: number): number {
+  const r = maxRadius * (1 - Math.max(0, height) / reach);
+  return r >= 1 ? r : 0;
+}

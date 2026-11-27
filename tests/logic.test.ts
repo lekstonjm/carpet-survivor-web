@@ -11,7 +11,7 @@ import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
 import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, isWaveActive } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
-import { columnBaseHeight, columnHeight, craterPattern, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
+import { blastCraterRadius, columnBaseHeight, columnHeight, craterPattern, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
 
 describe('terrain', () => {
   it('est déterministe et continu entre deux chunks voisins', () => {
@@ -145,6 +145,15 @@ describe('cratères', () => {
     expect(dug(1.6)).toBeGreaterThanOrEqual(5); // Fast
     expect(dug(2)).toBeGreaterThan(dug(1.6)); // Grunt
     expect(dug(3)).toBeGreaterThan(dug(2) * 1.8); // Tank
+  });
+
+  it('creuse sous une explosion de Magma, moins en altitude, pas du tout trop haut', () => {
+    const { craterRadius, craterReach } = CFG.bomber;
+    expect(blastCraterRadius(0, craterRadius, craterReach)).toBeCloseTo(craterRadius, 6);
+    expect(blastCraterRadius(-50, craterRadius, craterReach)).toBeCloseTo(craterRadius, 6); // sous le sol: comme au ras
+    expect(blastCraterRadius(500, craterRadius, craterReach)).toBeLessThan(craterRadius);
+    expect(blastCraterRadius(500, craterRadius, craterReach)).toBeGreaterThan(blastCraterRadius(900, craterRadius, craterReach));
+    expect(blastCraterRadius(1400, craterRadius, craterReach)).toBe(0);
   });
 
   it('relève et creuse le sol dans des bornes', () => {
