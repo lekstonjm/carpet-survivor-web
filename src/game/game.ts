@@ -81,9 +81,9 @@ export class Game {
     // Terre en colère: chaque rocher s'arrache du sol, laissant un trou et une gerbe de poussière
     this.enemies.onEmerge = (x, y, scale) => {
       if (!this.terrain.voxel) return null;
-      // Cratère: plus large et plus profond pour les gros rochers, avec des blocs projetés en l'air
+      // Cratère d'impact proportionnel au rocher: rayon 1 + taille (Fast 1,6, Grunt 2, Tank 3), avec des blocs projetés
       const big = scale >= 1.5;
-      const ground = this.terrain.crater(x, y, big ? 2 : 1, big ? 2 : 1, (bx, by, top, color) => {
+      const ground = this.terrain.crater(x, y, 1 + scale, 1 + Math.round(scale), (bx, by, top, color) => {
         this.debris.throwBlock(bx, by, top, x, y, color);
       });
       this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);

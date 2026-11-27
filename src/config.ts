@@ -12,10 +12,12 @@ export const CFG = {
     shrineSeed: 1337,
     // Terrain cubique (par défaut; ?terrain=lisse dans l'adresse pour revenir au relief lisse)
     blockSize: 128, // taille d'un bloc: 16 × 16 colonnes par chunk
-    maxWoundDepth: 3, // blocs qu'on peut arracher au plus à une même colonne
-    maxWounds: 6000, // colonnes blessées gardées en mémoire
+    maxWoundDepth: 4, // blocs qu'on peut arracher au plus à une même colonne
+    maxRaise: 2, // blocs dont une colonne peut être relevée (bourrelets des cratères)
+    maxWounds: 20000, // colonnes modifiées gardées en mémoire
     emergeTime: 0.55, // durée pendant laquelle un rocher s'arrache du sol
-    craterChance: 0.65, // probabilité qu'une colonne voisine saute aussi quand un rocher s'arrache
+    craterRimChance: 0.75, // probabilité qu'une colonne du pourtour soit relevée (bourrelet)
+    craterDebrisChance: 0.6, // probabilité qu'une colonne creusée projette un bloc en l'air
   },
 
   player: {

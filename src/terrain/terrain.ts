@@ -175,11 +175,20 @@ export class Terrain {
    * au bord, sont reconstruits à l'image suivante. Renvoie true si le sol a changé.
    */
   dig(x: number, y: number): boolean {
+    return this.reshape(x, y, 1);
+  }
+
+  /** Relève le sol d'un bloc en (x, y) (bourrelet de cratère). Renvoie true si le sol a changé. */
+  raise(x: number, y: number): boolean {
+    return this.reshape(x, y, -1);
+  }
+
+  private reshape(x: number, y: number, delta: 1 | -1): boolean {
     if (!this.voxel) return false;
     const { blockSize, chunkSize } = CFG.terrain;
     const bx = Math.floor(x / blockSize);
     const by = Math.floor(y / blockSize);
-    if (!this.wounds.dig(bx, by)) return false;
+    if (!(delta > 0 ? this.wounds.dig(bx, by) : this.wounds.raise(bx, by))) return false;
     const n = Math.round(chunkSize / blockSize);
     const cx = Math.floor(bx / n);
     const cy = Math.floor(by / n);
@@ -234,30 +243,36 @@ export class Terrain {
   }
 
   /**
-   * Cratère d'arrachement autour de (x, y). onBlock reçoit le centre et le dessus de chaque bloc arraché
-   * (avant arrachement) et sa couleur, pour projeter des débris. Renvoie la hauteur du sol au centre, avant.
+   * Cratère d'impact autour de (x, y): cuvette pleine, bourrelet relevé autour. onBlock reçoit le centre et le
+   * dessus d'une partie des blocs arrachés (avant arrachement) et leur couleur, pour projeter des débris.
+   * Renvoie la hauteur du sol au centre, avant.
    */
   crater(
     x: number, y: number, radius: number, centerDepth: number,
     onBlock?: (bx: number, by: number, top: number, color: THREE.Color) => void,
   ): number {
-    const b = CFG.terrain.blockSize;
+    const t = CFG.terrain;
+    const b = t.blockSize;
     const ground = this.heightAt(x, y);
     if (!this.voxel) return ground;
     const cbx = Math.floor(x / b);
     const cby = Math.floor(y / b);
     const color = new THREE.Color();
-    for (const [dx, dy, depth] of craterPattern(radius, centerDepth, CFG.terrain.craterChance)) {
+    for (const [dx, dy, depth] of craterPattern(radius, centerDepth, t.craterRimChance)) {
       const px = (cbx + dx + 0.5) * b;
       const py = (cby + dy + 0.5) * b;
-      for (let k = 0; k < depth; k++) {
-        const top = this.heightAt(px, py);
-        if (!this.dig(px, py)) break;
-        if (onBlock) {
-          const height01 = THREE.MathUtils.clamp((top / CFG.terrain.heightScale + 0.3) / 1.0, 0, 1);
-          color.copy(k === 0 ? SAND_LOW.clone().lerp(SAND_HIGH, height01) : WOUND);
-          onBlock(px, py, top - b / 2, color);
-        }
+      if (depth < 0) {
+        this.raise(px, py);
+        continue;
+      }
+      const top = this.heightAt(px, py);
+      let dug = 0;
+      for (let k = 0; k < depth; k++) if (this.dig(px, py)) dug++;
+      // Un bloc projeté par colonne (pas tous: le cratère d'un Tank en ferait des dizaines)
+      if (dug > 0 && onBlock && Math.random() < t.craterDebrisChance) {
+        const height01 = THREE.MathUtils.clamp((top / t.heightScale + 0.3) / 1.0, 0, 1);
+        color.copy(SAND_LOW).lerp(SAND_HIGH, height01);
+        onBlock(px, py, top - b / 2, color);
       }
     }
     return ground;

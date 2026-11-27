@@ -123,26 +123,43 @@ describe('terrain cubique', () => {
 });
 
 describe('cratères', () => {
-  it('creuse toujours le centre, et des voisins de façon irrégulière dans le rayon', () => {
-    const small = craterPattern(1, 1, 0.65, mulberry32(2));
-    expect(small[0]).toEqual([0, 0, 1]);
-    for (const [dx, dy] of small) expect(Math.max(Math.abs(dx), Math.abs(dy))).toBeLessThanOrEqual(1);
-    const big = craterPattern(2, 2, 0.65, mulberry32(2));
-    expect(big[0]).toEqual([0, 0, 2]);
-    expect(big.some(([dx, dy]) => Math.hypot(dx, dy) > 1.5)).toBe(true); // atteint le 2e anneau
-    // En moyenne, de l'ordre de 5 colonnes pour un petit rocher, plus pour un gros
-    const rnd = mulberry32(7);
-    let nSmall = 0;
-    let nBig = 0;
-    for (let i = 0; i < 200; i++) {
-      nSmall += craterPattern(1, 1, 0.65, rnd).length;
-      nBig += craterPattern(2, 2, 0.65, rnd).length;
+  it('creuse une cuvette pleine, plus profonde au centre, avec un bourrelet autour', () => {
+    const crater = craterPattern(3, 3, 1, mulberry32(2));
+    const at = new Map(crater.map(([dx, dy, d]) => [`${dx},${dy}`, d]));
+    expect(at.get('0,0')).toBe(3); // centre au plus profond
+    // Pleine: toutes les colonnes nettement à l'intérieur sont creusées, sans trou
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.hypot(dx, dy) <= 2.2) expect(at.get(`${dx},${dy}`)).toBeGreaterThan(0);
+      }
     }
-    expect(nSmall / 200).toBeGreaterThan(4);
-    expect(nSmall / 200).toBeLessThan(8);
-    expect(nBig / 200).toBeGreaterThan(nSmall / 200 + 3);
+    // La profondeur diminue vers le bord
+    expect(at.get('2,0')!).toBeLessThanOrEqual(at.get('1,0')!);
+    // Bourrelet relevé au-delà du rayon
+    expect(crater.some(([dx, dy, d]) => d === -1 && Math.hypot(dx, dy) > 3)).toBe(true);
+    expect(crater.every(([dx, dy, d]) => d > 0 || Math.hypot(dx, dy) > 2.7)).toBe(true);
+  });
+
+  it('fait des cratères plus grands pour les gros rochers', () => {
+    const dug = (r: number) => craterPattern(r, 1 + Math.round(r - 1), 0.75, mulberry32(5)).filter(([, , d]) => d > 0).length;
+    expect(dug(1.6)).toBeGreaterThanOrEqual(5); // Fast
+    expect(dug(2)).toBeGreaterThan(dug(1.6)); // Grunt
+    expect(dug(3)).toBeGreaterThan(dug(2) * 1.8); // Tank
+  });
+
+  it('relève et creuse le sol dans des bornes', () => {
+    const wounds = new Wounds();
+    const base = columnHeight(9, 9);
+    expect(wounds.raise(9, 9)).toBe(true);
+    expect(columnHeight(9, 9, wounds)).toBe(base + b0());
+    for (let i = 0; i < 5; i++) wounds.raise(9, 9);
+    expect(columnHeight(9, 9, wounds)).toBe(base + CFG.terrain.maxRaise * b0());
+    for (let i = 0; i < 20; i++) wounds.dig(9, 9);
+    expect(columnHeight(9, 9, wounds)).toBe(base - CFG.terrain.maxWoundDepth * b0());
   });
 });
+
+const b0 = (): number => CFG.terrain.blockSize;
 
 describe('progression', () => {
   it('remplit la barre sans monter de niveau tout seul', () => {
