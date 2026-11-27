@@ -107,6 +107,13 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
 | 205 | Grunt | 3 toutes les 4 s | — |
 
 - Après 205 s, **cycle sans fin**: 30 s d'assaut avec tous les types, puis 10 s d'accalmie.
+- **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
+  allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
+  (les Mottes du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).
+- **Colère** (difficulté) par minute de jeu: PV +60 % (sauf les Mottes, dont les PV restent à 1: une balle les tue
+  toujours), dégâts +30 %, vitesse +5 %, XP +25 %.
+- Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
+- Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
 - **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout
   de suite s'il touche le tapis: 30 × difficulté au tapis s'il est à moins de 550. Abattu par le joueur (tir, nova,
   satellite...), il explose aussi mais **sans blesser le tapis**. Dans les deux cas, l'explosion inflige 6 aux ennemis

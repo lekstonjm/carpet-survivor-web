@@ -305,6 +305,12 @@ describe('ennemis spéciaux', () => {
     expect(findArcPairs([p(0)], 1100)).toEqual([]);
   });
 
+  it('tue toujours une motte d’une seule balle, quelle que soit la colère', () => {
+    expect(GRUNT.fixedHp).toBe(true);
+    expect(GRUNT.hp).toBeLessThanOrEqual(CFG.spell.damage);
+    expect(TANK.fixedHp).toBeFalsy(); // les autres rochers durcissent avec la colère
+  });
+
   it('fait entrer Bombers et Arcs (par paires) dans le calendrier', () => {
     const bomber = DEFAULT_SCHEDULE.waves.find((w) => w.type === BOMBER)!;
     const arc = DEFAULT_SCHEDULE.waves.find((w) => w.type === ARC)!;

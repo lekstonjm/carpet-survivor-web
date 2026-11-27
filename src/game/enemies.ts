@@ -104,7 +104,7 @@ export class Enemy implements Body {
     scaling: Scaling,
     public x: number, public y: number, public z: number,
   ) {
-    this.maxHp = type.hp * scaling.health;
+    this.maxHp = type.fixedHp ? type.hp : type.hp * scaling.health;
     this.hp = this.maxHp;
     this.speed = type.speed * scaling.speed;
     this.damage = type.damage * scaling.damage;
