@@ -134,7 +134,7 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
   **cratère d'impact**: une cuvette pleine (toutes les colonnes à moins du rayon sont creusées, plus profond au centre)
   entourée d'un bourrelet de terre relevée d'un bloc (75 % des colonnes du pourtour), au bord un peu irrégulier.
   Rayon = 1 + taille du rocher en blocs (Fast 1,6, Grunt 2, Tank 3), profondeur au centre = 1 + taille arrondie
-  (2 blocs, 3 pour un Tank). Une partie des blocs arrachés (60 % des colonnes) est projetée en l'air en tournoyant
+  (2 blocs, 3 pour un Tank). Le fond est en terre ocre, plus brune en profondeur. Une partie des blocs arrachés (60 % des colonnes) est projetée en l'air en tournoyant
   puis retombe (débris purement visuels), dans une gerbe de poussière. Une colonne peut être creusée jusqu'à 4 blocs
   et relevée de 2 au plus; les cicatrices restent toute la partie (20 000 colonnes au plus). Le rocher s'élève en
   tournoyant jusqu'à sa hauteur d'apparition en 0,55 s avant de chasser.

@@ -13,8 +13,9 @@ const key = (cx: number, cy: number): string => `${cx},${cy}`;
 
 const SAND_LOW = new THREE.Color(0xb98a4e);
 const SAND_HIGH = new THREE.Color(0xf0cf8e);
-/** Terre mise à nu là où un rocher s'est arraché */
-const WOUND = new THREE.Color(0x5a2616);
+/** Terre mise à nu là où un rocher s'est arraché: ocre en surface, plus brune en profondeur (jamais noire) */
+const WOUND = new THREE.Color(0xb0703f);
+const WOUND_DEEP = new THREE.Color(0x7d4526);
 const SIDE_SHADE = 0.78;
 
 /**
@@ -65,7 +66,11 @@ function buildVoxelGeometry(cx: number, cy: number, wounds: Wounds): THREE.Buffe
       // Teinte de sable selon l'altitude, avec un grain par colonne; terre sombre dans les blessures
       const height01 = THREE.MathUtils.clamp((top / heightScale + 0.3) / 1.0, 0, 1);
       const grain = 0.93 + 0.14 * (Math.sin((bx0 + ix) * 12.9898 + (by0 + iy) * 78.233) * 0.5 + 0.5);
-      if (wounds.depthAt(bx0 + ix, by0 + iy) > 0) color.copy(WOUND).multiplyScalar(grain);
+      const depth = wounds.depthAt(bx0 + ix, by0 + iy);
+      if (depth > 0) {
+        const deep = CFG.terrain.maxWoundDepth > 1 ? (depth - 1) / (CFG.terrain.maxWoundDepth - 1) : 0;
+        color.copy(WOUND).lerp(WOUND_DEEP, deep).multiplyScalar(grain);
+      }
       else color.copy(SAND_LOW).lerp(SAND_HIGH, height01).multiplyScalar(grain);
 
       // Dessus (normale vers le haut, sens trigonométrique vu d'en haut)
