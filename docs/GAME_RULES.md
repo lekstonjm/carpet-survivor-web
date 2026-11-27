@@ -93,24 +93,27 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 | Bomber (orange) | 2 | 1250 | 30 (explosion) | 2 | 0,9 | 200 – 1200 |
 | Arc (cyan) | 3 | 1000 | 8 (contact et par choc d'arc) | 2 | 0,8 | 300 – 1200 |
 
-Calendrier (secondes depuis le début): un nouveau type toutes les 40 s, du plus simple au plus dur, chacun précédé
-d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : ramasse tes bulles ! »).
+Calendrier: **une vague toutes les 80 s**, à partir de 5 s, chacune en trois temps:
 
-| Dès | Ennemi | Cadence | Plafond |
-|---|---|---|---|
-| 5 | Grunt | 1 toutes les 1,5 s | — |
-| 35 – 45 | *accalmie* | | |
-| 45 | Tank | 1 toutes les 7 s | 3 en vie |
-| 75 – 85 | *accalmie* | | |
-| 85 | Arc (par paire) | 1 paire toutes les 10 s | 6 en vie |
-| 115 – 125 | *accalmie* | | |
-| 125 | Bomber | 1 toutes les 5 s | 4 en vie |
-| 155 – 165 | *accalmie* | | |
-| 165 | Fast | 1 toutes les 3 s | — |
-| 195 – 205 | *accalmie* | | |
-| 205 | Grunt | 3 toutes les 4 s | — |
+1. **Montée** (45 s): la pression part de 35 % et monte en courbe, lentement puis de plus en plus vite, jusqu'à 100 %.
+2. **Déferlante** (15 s): bannière « La terre se déchaîne ! », apparitions 2,6 fois plus rapides (+0,25 à chaque
+   vague, au plus 4 fois), plafonds par type doublés, ciel plus sombre. Chaque type actif lâche un groupe d'un coup.
+3. **Accalmie** (20 s): bannière « Accalmie : la terre reprend son souffle », aucune nouvelle apparition: le temps
+   de nettoyer et de ramasser les bulles. Les points d'acupuncture, eux, continuent de se défendre.
 
-- Après 205 s, **cycle sans fin**: 30 s d'assaut avec tous les types, puis 10 s d'accalmie.
+Chacune des cinq premières vagues introduit un nouveau rocher au début de sa montée, du plus simple au plus dur;
+ensuite les vagues continuent avec tous les rochers (bannière « Vague N »).
+
+| Vague | Dès | Nouveau rocher | Cadence de base | Plafond |
+|---|---|---|---|---|
+| 1 | 5 s | Mottes | 1 toutes les 1,5 s | — |
+| 2 | 85 s | Granit | 1 toutes les 7 s | 3 en vie |
+| 3 | 165 s | Magnétite (par paire) | 1 paire toutes les 10 s | 6 en vie |
+| 4 | 245 s | Magma | 1 toutes les 5 s | 4 en vie |
+| 5 | 325 s | Silex | 1 toutes les 3 s | — |
+| 6 | 405 s | Mottes (nuée) | 3 toutes les 4 s | — |
+
+La cadence de base est divisée par la pression du moment (montée ou déferlante).
 - **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
   allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
   (les Mottes du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).

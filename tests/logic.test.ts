@@ -9,7 +9,7 @@ import { satellitePositions } from '../src/game/satellites';
 import { SeparationGrid } from '../src/game/separation';
 import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
-import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, isWaveActive } from '../src/game/waves';
+import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, isWaveActive, wavePhase } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
 import { blastCraterRadius, columnBaseHeight, columnHeight, craterPattern, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
 
@@ -336,10 +336,10 @@ describe('ennemis spéciaux', () => {
     const arc = DEFAULT_SCHEDULE.waves.find((w) => w.type === ARC)!;
     expect(BOMBER.explosive).toBe(true);
     expect(ARC.electric).toBe(true);
-    expect(isWaveActive(bomber, 124)).toBe(false);
-    expect(isWaveActive(bomber, 125)).toBe(true);
+    expect(isWaveActive(bomber, bomber.start - 1)).toBe(false);
+    expect(isWaveActive(bomber, bomber.start)).toBe(true);
     expect(arc.pairs).toBe(true);
-    expect(isWaveActive(arc, 85)).toBe(true);
+    expect(isWaveActive(arc, arc.start)).toBe(true);
   });
 
   it('débloque les types dans les vagues des balises selon le niveau', () => {
@@ -391,39 +391,54 @@ describe('vagues', () => {
     expect(t60.xp).toBeCloseTo(1.25, 6);
   });
 
-  it('introduit les types du plus simple au plus dur, chacun après une accalmie', () => {
+  it('introduit un nouveau rocher au début de chacune des cinq premières vagues, du plus simple au plus dur', () => {
     const order = DEFAULT_SCHEDULE.waves.slice(0, 5).map((w) => w.type);
     expect(order).toEqual([GRUNT, TANK, ARC, BOMBER, FAST]);
-    for (const w of DEFAULT_SCHEDULE.waves.slice(1)) {
-      expect(isLull(DEFAULT_SCHEDULE, w.start - 1)).toBe(true); // accalmie juste avant
-      expect(isLull(DEFAULT_SCHEDULE, w.start)).toBe(false);
-    }
+    DEFAULT_SCHEDULE.waves.forEach((w, i) => {
+      const m = wavePhase(DEFAULT_SCHEDULE, w.start);
+      expect(m.index).toBe(i);
+      expect(m.phase).toBe('build'); // chaque rocher arrive au début d'une montée
+      expect(isLull(DEFAULT_SCHEDULE, w.start - 1)).toBe(true); // juste après une accalmie (ou avant la partie)
+    });
   });
 
-  it('alterne ensuite 30 s d’assaut et 10 s d’accalmie, sans fin', () => {
-    expect(isLull(DEFAULT_SCHEDULE, 20)).toBe(false);
-    expect(isLull(DEFAULT_SCHEDULE, 40)).toBe(true);
-    expect(isLull(DEFAULT_SCHEDULE, 205 + 29)).toBe(false);
-    expect(isLull(DEFAULT_SCHEDULE, 205 + 31)).toBe(true);
-    expect(isLull(DEFAULT_SCHEDULE, 205 + 40 * 10 + 5)).toBe(false);
-    expect(isLull(DEFAULT_SCHEDULE, 205 + 40 * 10 + 35)).toBe(true);
+  it('enchaîne montée (pression croissante, non linéaire), déferlante, puis accalmie', () => {
+    const p = DEFAULT_SCHEDULE.pacing;
+    const at = (wave: number, local: number) => wavePhase(DEFAULT_SCHEDULE, p.firstWave + wave * (p.build + p.surge + p.lull) + local);
+    const early = at(0, 1);
+    const mid = at(0, p.build / 2);
+    const late = at(0, p.build - 1);
+    expect(early.phase).toBe('build');
+    expect(early.intensity).toBeCloseTo(p.buildFloor, 1);
+    // Non linéaire: à mi-montée, on est encore bien sous la moyenne des deux bouts
+    expect(mid.intensity).toBeLessThan((p.buildFloor + 1) / 2);
+    expect(late.intensity).toBeGreaterThan(mid.intensity);
+    expect(at(0, p.build + 1).phase).toBe('surge');
+    expect(at(0, p.build + 1).intensity).toBeGreaterThan(late.intensity * 2);
+    expect(at(0, p.build + p.surge + 1).phase).toBe('lull');
+    expect(at(0, p.build + p.surge + 1).intensity).toBe(0);
+    // Les déferlantes durcissent de vague en vague, plafonnées
+    expect(at(3, p.build + 1).intensity).toBeGreaterThan(at(0, p.build + 1).intensity);
+    expect(at(40, p.build + 1).intensity).toBe(p.surgeMax);
+    // Avant la première vague: calme
+    expect(wavePhase(DEFAULT_SCHEDULE, 0).index).toBe(-1);
   });
 
-  it('raréfie les anciens ennemis à chaque nouvelle vague', () => {
+  it('raréfie les anciens rochers à chaque nouvelle vague', () => {
     const waves = DEFAULT_SCHEDULE.waves;
     const grunt = waves[0]; // dès 5 s, toutes les 1,5 s
     expect(waveInterval(grunt, waves, 10)).toBeCloseTo(1.5, 6);
-    expect(waveInterval(grunt, waves, 50)).toBeCloseTo(1.5 * 1.6, 6); // Tank lancé
-    expect(waveInterval(grunt, waves, 300)).toBeCloseTo(1.5 * (1 + 0.6 * 5), 6); // 5 vagues plus récentes
+    expect(waveInterval(grunt, waves, waves[1].start + 1)).toBeCloseTo(1.5 * 1.6, 6); // Granit lancé
+    expect(waveInterval(grunt, waves, 1000)).toBeCloseTo(1.5 * (1 + 0.6 * 5), 6); // 5 vagues plus récentes
     const last = waves[waves.length - 1];
-    expect(waveInterval(last, waves, 300)).toBeCloseTo(last.interval, 6); // la plus récente garde son rythme
+    expect(waveInterval(last, waves, 1000)).toBeCloseTo(last.interval, 6); // la plus récente garde son rythme
   });
 
   it('active les vagues selon leur plage de temps', () => {
     const [grunt, tank] = DEFAULT_SCHEDULE.waves;
     expect(isWaveActive(grunt, 4)).toBe(false);
     expect(isWaveActive(grunt, 5)).toBe(true);
-    expect(isWaveActive(tank, 44)).toBe(false);
+    expect(isWaveActive(tank, tank.start - 1)).toBe(false);
     expect(isWaveActive(tank, 5000)).toBe(true);
   });
 });

@@ -92,7 +92,14 @@ export class Game {
       this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
-    this.enemies.onLull = () => this.hud.banner('Accalmie : la terre reprend son souffle', 2.5);
+    this.enemies.onPhase = (phase, index) => {
+      if (phase === 'surge') this.hud.banner('La terre se déchaîne !', 2.5);
+      else if (phase === 'lull') this.hud.banner('Accalmie : la terre reprend son souffle', 2.5);
+      // Début d'une vague sans nouveau rocher (après les cinq premières): on annonce son numéro
+      else if (!this.enemies.scheduleData.waves.some((w) => Math.abs(w.start - this.runTime) < 0.5)) {
+        this.hud.banner(`Vague ${index + 1}`, 2);
+      }
+    };
 
     const scene = gr.scene;
     scene.add(
@@ -153,7 +160,9 @@ export class Game {
 
     // La colère monte avec la difficulté et retombe un peu pendant les accalmies
     const scaling = getScaling(this.enemies.scheduleData, this.runTime);
-    const target = Math.min(1, (scaling.health - 1) / 3) * (this.enemies.lull ? 0.55 : 1);
+    // Plus sombre pendant une déferlante, plus clair pendant une accalmie
+    const phase = this.enemies.phase;
+    const target = Math.min(1, Math.min(1, (scaling.health - 1) / 3) * (phase === 'lull' ? 0.55 : phase === 'surge' ? 1.35 : 1) + (phase === 'surge' ? 0.15 : 0));
     this.anger += (target - this.anger) * Math.min(1, dt * 0.6);
     this.gr.setAnger(this.anger);
 
