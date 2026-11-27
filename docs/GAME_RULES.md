@@ -71,7 +71,11 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
     0,9 s avant. L'onde est une sphère qui grandit à 1600 uu/s jusqu'à 2400: si son front passe sur le tapis, il
     perd **25 PV**. La fuir ou la laisser passer avant d'entrer.
 - Améliorations proposées:
-  - Bonus de base: Vol plus rapide +10 % · Tir rapide +12 % · Puissance +20 % · Aimant +15 %.
+  - Bonus de base: Vol plus rapide +15 % · Tir rapide +25 % · Puissance +35 % (les tirs grossissent avec leurs
+    dégâts, jusqu'à 2,2 fois) · Aimant +40 % · **Vitalité**: +25 PV max et soin complet.
+  - Chaque carte affiche l'effet chiffré du choix par rapport à l'existant (« +35 % → +70 % », « Niveau 1 → 2 »,
+    « PV max 100 → 125 », « Nouvelle compétence »). Sur un écran bas (téléphone en paysage), les trois cartes sont
+    côte à côte.
   - **Tirs multiples**: +1 projectile en éventail (10° d'écart).
   - **Tirs perforants**: les tirs traversent 1 ennemi de plus.
   - **Nova**: onde de choc autour du tapis toutes les 4 s (niveau +1: plus fréquente de 25 %, rayon +150), dégâts
@@ -107,6 +111,13 @@ d'une **accalmie** de 10 s (aucune nouvelle apparition, bannière « Accalmie : 
 | 205 | Grunt | 3 toutes les 4 s | — |
 
 - Après 205 s, **cycle sans fin**: 30 s d'assaut avec tous les types, puis 10 s d'accalmie.
+- **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
+  allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
+  (les Mottes du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).
+- **Colère** (difficulté) par minute de jeu: PV +60 % (sauf les Mottes et les Silex, dont les PV restent à 1: une balle
+  les tue toujours), dégâts +30 %, vitesse +5 %, XP +25 %.
+- Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
+- Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
 - **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout
   de suite s'il touche le tapis: 30 × difficulté au tapis s'il est à moins de 550. Abattu par le joueur (tir, nova,
   satellite...), il explose aussi mais **sans blesser le tapis**. Dans les deux cas, l'explosion inflige 6 aux ennemis

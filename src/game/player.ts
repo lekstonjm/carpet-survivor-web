@@ -56,7 +56,8 @@ export class Player {
   vz = 0;
   yaw = 0;
   hp: number = CFG.player.maxHp;
-  readonly maxHp = CFG.player.maxHp;
+  /** PV max: augmentés par la Vitalité */
+  maxHp: number = CFG.player.maxHp;
   readonly radius = CFG.player.radius;
 
   readonly object = new THREE.Group();
@@ -76,6 +77,7 @@ export class Player {
     this.z = terrain.heightAt(0, 0) + CFG.player.startAltitude;
     this.vx = this.vy = this.vz = 0;
     this.yaw = 0;
+    this.maxHp = CFG.player.maxHp;
     this.hp = this.maxHp;
     this.pitch = this.roll = 0;
     this.syncObject();
