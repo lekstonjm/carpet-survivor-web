@@ -3,8 +3,10 @@
 export interface EnemyType {
   id: string;
   name: string;
-  /** Couleur RGB 0..1, reprise par l'ennemi et par l'indicateur de menace */
+  /** Couleur RGB 0..1 des veines lumineuses, reprise par l'indicateur de menace et les étincelles */
   color: [number, number, number];
+  /** Matière du rocher (couleur de la pierre) */
+  rock: number;
   hp: number;
   speed: number;
   damage: number;
@@ -56,23 +58,23 @@ export interface Schedule {
 }
 
 export const GRUNT: EnemyType = {
-  id: 'grunt', name: 'Grunt', color: [0.9, 0.2, 0.15], hp: 1, speed: 1150, damage: 10, xp: 1, scale: 1,
+  id: 'grunt', name: 'Mottes', color: [0.9, 0.2, 0.15], rock: 0x8a5a3c, hp: 1, speed: 1150, damage: 10, xp: 1, scale: 1,
 };
 export const FAST: EnemyType = {
-  id: 'fast', name: 'Fast', color: [0.95, 0.8, 0.1], hp: 1, speed: 1900, damage: 5, xp: 1, scale: 0.6,
+  id: 'fast', name: 'Silex', color: [0.95, 0.8, 0.1], rock: 0x5a5b62, hp: 1, speed: 1900, damage: 5, xp: 1, scale: 0.6,
   heightMin: 100, heightMax: 600,
 };
 export const TANK: EnemyType = {
-  id: 'tank', name: 'Tank', color: [0.5, 0.2, 0.8], hp: 5, speed: 720, damage: 25, xp: 5, scale: 2,
+  id: 'tank', name: 'Granit', color: [0.5, 0.2, 0.8], rock: 0x958e88, hp: 5, speed: 720, damage: 25, xp: 5, scale: 2,
   heightMin: 800, heightMax: 1800,
 };
 
 export const BOMBER: EnemyType = {
-  id: 'bomber', name: 'Bomber', color: [1.0, 0.45, 0.05], hp: 2, speed: 1250, damage: 30, xp: 2, scale: 0.9,
+  id: 'bomber', name: 'Magma', color: [1.0, 0.45, 0.05], rock: 0x2e2622, hp: 2, speed: 1250, damage: 30, xp: 2, scale: 0.9,
   heightMin: 200, heightMax: 1200, explosive: true,
 };
 export const ARC: EnemyType = {
-  id: 'arc', name: 'Arc', color: [0.3, 0.85, 1.0], hp: 3, speed: 1000, damage: 8, xp: 2, scale: 0.8,
+  id: 'arc', name: 'Magnétite', color: [0.3, 0.85, 1.0], rock: 0x3a4658, hp: 3, speed: 1000, damage: 8, xp: 2, scale: 0.8,
   heightMin: 300, heightMax: 1200, electric: true,
 };
 

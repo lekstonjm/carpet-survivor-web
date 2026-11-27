@@ -11,11 +11,37 @@ const OPEN_COLOR = new THREE.Color(0.3, 0.8, 1.0);
 const CLOSED_COLOR = new THREE.Color(1.0, 0.04, 0.02);
 const NOVA_COLOR: [number, number, number] = [1.0, 0.25, 0.15];
 
-const PILLAR_HEIGHT = 800;
-const PILLAR_GEOMETRY = new THREE.CylinderGeometry(75, 90, PILLAR_HEIGHT, 12).rotateX(Math.PI / 2);
+const CALM_COLOR = new THREE.Color(0.12, 0.85, 0.42);
+
+/** Hauteur du nœud d'énergie (le point d'acupuncture) au-dessus du sol */
+const KNOT_HEIGHT = 420;
+const KNOT_GEOMETRY = new THREE.OctahedronGeometry(150, 0);
 const BEAM_GEOMETRY = new THREE.CylinderGeometry(22, 22, 8000, 8, 1, true).rotateX(Math.PI / 2);
 const RING_GEOMETRY = new THREE.RingGeometry(150, 260, 32);
 const NOVA_GEOMETRY = new THREE.SphereGeometry(1, 32, 16);
+
+// Aiguille d'acupuncture: tige fine et longue, manche enroulé, petite boule au sommet
+const NEEDLE_LENGTH = 1300;
+const NEEDLE_SHAFT = new THREE.CylinderGeometry(4, 10, NEEDLE_LENGTH, 8).rotateX(Math.PI / 2);
+const NEEDLE_HANDLE = new THREE.CylinderGeometry(24, 24, 280, 10).rotateX(Math.PI / 2);
+const NEEDLE_TOP = new THREE.SphereGeometry(34, 12, 8);
+const NEEDLE_DROP = 0.55; // durée de la plantation (s)
+/** L'aiguille plantée traverse le nœud et s'enfonce dans le sol */
+const NEEDLE_REST_Z = KNOT_HEIGHT - 200;
+
+function buildNeedle(): THREE.Group {
+  const gold = new THREE.MeshLambertMaterial({ color: 0xf2d27a, emissive: 0x5a4210 });
+  const copper = new THREE.MeshLambertMaterial({ color: 0xc8823c, emissive: 0x3a1e08 });
+  const needle = new THREE.Group();
+  const shaft = new THREE.Mesh(NEEDLE_SHAFT, gold);
+  shaft.position.z = NEEDLE_LENGTH / 2;
+  const handle = new THREE.Mesh(NEEDLE_HANDLE, copper);
+  handle.position.z = NEEDLE_LENGTH + 140;
+  const top = new THREE.Mesh(NEEDLE_TOP, gold);
+  top.position.z = NEEDLE_LENGTH + 300;
+  needle.add(shaft, handle, top);
+  return needle;
+}
 
 /** Composition d'une vague de défense selon le niveau du joueur (fonction pure, testée) */
 export function shrineWave(level: number, random: () => number = Math.random): EnemyType[] {
@@ -44,19 +70,26 @@ export function novaFrontHits(distance: number, prevRadius: number, radius: numb
   return distance >= prevRadius - thickness && distance <= radius + thickness;
 }
 
+/**
+ * Point d'acupuncture de la terre: un nœud d'énergie qui flotte au-dessus du sol, sous un faisceau. Rouge (douleur)
+ * tant que la barre n'est pas pleine, bleu quand il est ouvert. Y planter l'aiguille le calme: elle tombe du ciel,
+ * traverse le nœud, et le point devient vert jade et paisible.
+ */
 class Shrine {
   readonly group = new THREE.Group();
-  readonly pillarMaterial: THREE.MeshLambertMaterial;
+  readonly knot: THREE.Mesh;
   readonly beam: THREE.Mesh;
   readonly ring: THREE.Mesh;
   readonly nova: THREE.Mesh;
+  readonly needle = buildNeedle();
   used: boolean;
   inside = false;
   engaged = false;
   private open: boolean | null = null;
   private phase = Math.random() * 6;
+  private needleTime = -1; // < 0: aiguille pas en cours de plantation
 
-  // Défense: chaque balise a sa propre cadence de nova
+  // Défense: chaque point a sa propre cadence de nova
   readonly novaBaseInterval = rand(CFG.shrine.novaIntervalMin, CFG.shrine.novaIntervalMax);
   novaTimer = 0;
   novaRadius = -1; // < 0: pas d'onde en cours
@@ -68,11 +101,10 @@ class Shrine {
     this.used = used;
     this.novaTimer = this.nextNovaDelay();
 
-    this.pillarMaterial = new THREE.MeshLambertMaterial({ color: 0xcfe8ff });
-    const pillar = new THREE.Mesh(PILLAR_GEOMETRY, this.pillarMaterial);
-    pillar.position.z = PILLAR_HEIGHT / 2;
+    // Nœud, faisceau et anneau additifs, couleur HDR pour le halo
+    this.knot = new THREE.Mesh(KNOT_GEOMETRY, new THREE.MeshBasicMaterial({ fog: false }));
+    this.knot.position.z = KNOT_HEIGHT;
 
-    // Faisceau et anneau additifs, couleur HDR pour le halo
     this.beam = new THREE.Mesh(BEAM_GEOMETRY, new THREE.MeshBasicMaterial({
       transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide,
     }));
@@ -88,21 +120,31 @@ class Shrine {
       color: new THREE.Color(NOVA_COLOR[0] * b, NOVA_COLOR[1] * b, NOVA_COLOR[2] * b),
       transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide,
     }));
-    this.nova.position.z = PILLAR_HEIGHT / 2;
+    this.nova.position.z = KNOT_HEIGHT;
     this.nova.visible = false;
 
-    this.group.add(pillar, this.beam, this.ring, this.nova);
+    this.needle.visible = false;
+    this.group.add(this.knot, this.beam, this.ring, this.nova, this.needle);
     this.group.position.set(site.x, site.y, z);
-    if (used) this.setUsedLook();
+    if (used) {
+      this.needle.visible = true;
+      this.needle.position.z = NEEDLE_REST_Z - NEEDLE_LENGTH;
+      this.setCalmLook();
+    }
   }
 
-  get centerZ(): number { return this.z + PILLAR_HEIGHT / 2; }
+  get centerZ(): number { return this.z + KNOT_HEIGHT; }
 
   nextNovaDelay(): number {
     return this.novaBaseInterval * rand(0.75, 1.25);
   }
 
-  /** Rouge quand la barre d'XP n'est pas pleine, bleu quand on peut l'utiliser */
+  private setKnotColor(c: THREE.Color, boost: number): void {
+    const b = hdrBoost(boost);
+    (this.knot.material as THREE.MeshBasicMaterial).color.setRGB(c.r * b, c.g * b, c.b * b);
+  }
+
+  /** Rouge quand la barre d'XP n'est pas pleine, bleu quand on peut y planter une aiguille */
   setOpen(open: boolean): void {
     if (this.used || this.open === open) return;
     this.open = open;
@@ -112,41 +154,77 @@ class Shrine {
     const glow = new THREE.Color(c.r * boost, c.g * boost, c.b * boost);
     (this.beam.material as THREE.MeshBasicMaterial).color.copy(glow);
     (this.ring.material as THREE.MeshBasicMaterial).color.copy(glow);
-    this.pillarMaterial.emissive.copy(c).multiplyScalar(0.5);
-    this.pillarMaterial.color.set(open ? 0xcfe8ff : 0xff6a5a);
+    this.setKnotColor(c, open ? 3 : 2);
   }
 
-  setUsedLook(): void {
-    this.pillarMaterial.color.setRGB(0.3, 0.3, 0.3);
-    this.pillarMaterial.emissive.setRGB(0, 0, 0);
+  /** Plante l'aiguille: elle tombe du ciel puis le point s'apaise */
+  plant(): void {
+    this.used = true;
+    this.needle.visible = true;
+    this.needleTime = 0;
     this.beam.visible = false;
-    this.ring.visible = false;
     this.nova.visible = false;
   }
 
-  animate(dt: number): void {
-    if (this.used) return;
-    this.phase += dt * 2.5;
-    (this.beam.material as THREE.MeshBasicMaterial).opacity = 0.3 + 0.1 * Math.sin(this.phase);
+  /** Point apaisé: nœud vert jade, plus petit, anneau discret, plus de faisceau */
+  private setCalmLook(): void {
+    this.beam.visible = false;
+    this.nova.visible = false;
+    this.knot.scale.setScalar(0.6);
+    // Peu poussé: au-delà, le halo fait virer le vert au blanc
+    this.setKnotColor(CALM_COLOR, 1.15);
+    const ring = this.ring.material as THREE.MeshBasicMaterial;
+    const b = hdrBoost(0.9);
+    ring.color.setRGB(CALM_COLOR.r * b, CALM_COLOR.g * b, CALM_COLOR.b * b);
+    ring.opacity = 0.35;
+  }
 
-    // Avertissement avant une nova: l'anneau grossit et le pilier clignote
+  /** Renvoie true à l'instant où l'aiguille touche le nœud (pour l'effet d'apaisement) */
+  animate(dt: number): boolean {
+    this.phase += dt * 2.5;
+    this.knot.rotation.z += dt * (this.used ? 0.4 : 1.6);
+    this.knot.position.z = KNOT_HEIGHT + 30 * Math.sin(this.phase * 0.7);
+
+    if (this.used) {
+      if (this.needleTime < 0) return false;
+      // Chute de l'aiguille, accélérée, jusqu'à sa position plantée
+      this.needleTime += dt;
+      const t = Math.min(1, this.needleTime / NEEDLE_DROP);
+      const restZ = NEEDLE_REST_Z - NEEDLE_LENGTH;
+      this.needle.position.z = restZ + 4000 * (1 - t * t);
+      if (t >= 1) {
+        this.needleTime = -1;
+        this.setCalmLook();
+        return true;
+      }
+      return false;
+    }
+
+    (this.beam.material as THREE.MeshBasicMaterial).opacity = 0.3 + 0.1 * Math.sin(this.phase);
+    // Avertissement avant une nova: l'anneau grossit et le nœud clignote et enfle
     const warn = this.engaged && this.novaRadius < 0 && this.novaTimer < CFG.shrine.novaWarning;
     if (warn) {
       const k = 1 - this.novaTimer / CFG.shrine.novaWarning;
       this.ring.scale.setScalar(1 + 1.5 * k);
-      const flash = Math.sin(this.phase * 12) > 0 ? 1 : 0.2;
-      this.pillarMaterial.emissive.setRGB(flash, flash * 0.3, flash * 0.2);
+      const flash = Math.sin(this.phase * 12) > 0;
+      this.setKnotColor(flash ? new THREE.Color(1, 0.9, 0.8) : CLOSED_COLOR, flash ? 4 : 2);
+      this.knot.scale.setScalar(1 + 0.5 * k);
     } else {
       this.ring.scale.setScalar(1 + 0.06 * Math.sin(this.phase * 1.3));
-      if (this.open !== null) this.pillarMaterial.emissive.copy(this.open ? OPEN_COLOR : CLOSED_COLOR).multiplyScalar(0.5);
+      this.knot.scale.setScalar(1 + 0.08 * Math.sin(this.phase * 2));
+      if (this.open !== null) this.setKnotColor(this.open ? OPEN_COLOR : CLOSED_COLOR, this.open ? 3 : 2);
     }
+    return false;
   }
 
   dispose(): void {
-    this.pillarMaterial.dispose();
+    (this.knot.material as THREE.Material).dispose();
     (this.beam.material as THREE.Material).dispose();
     (this.ring.material as THREE.Material).dispose();
     (this.nova.material as THREE.Material).dispose();
+    this.needle.traverse((o) => {
+      if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose();
+    });
   }
 }
 
@@ -217,7 +295,13 @@ export class Shrines {
 
     for (const [k, shrine] of this.active) {
       shrine.setOpen(open);
-      shrine.animate(dt);
+      if (shrine.animate(dt)) {
+        // L'aiguille vient de se planter: la terre s'apaise autour du point
+        const calm: [number, number, number] = [CALM_COLOR.r, CALM_COLOR.g, CALM_COLOR.b];
+        game.particles.ring(shrine.site.x, shrine.site.y, shrine.centerZ, calm, 64, 2600, 120, 0.9);
+        game.particles.burst(shrine.site.x, shrine.site.y, shrine.centerZ, calm, 30, 900, 110, 0.8, 6);
+        game.hud.banner('La terre s\'apaise…', 2);
+      }
       if (shrine.used) continue;
 
       // Seule la distance horizontale compte: le joueur traverse le faisceau à n'importe quelle altitude
@@ -230,12 +314,11 @@ export class Shrines {
       if (inside && !shrine.inside) {
         if (open) {
           game.openShrine(() => {
-            shrine.used = true;
             this.usedKeys.add(k);
-            shrine.setUsedLook();
+            shrine.plant();
           });
         } else {
-          game.hud.message("Balise fermée : remplis d'abord ta barre d'XP", 2.5);
+          game.hud.message("Point fermé : remplis d'abord ta barre", 2.5);
         }
       }
       shrine.inside = inside;
@@ -274,7 +357,7 @@ export class Shrines {
       shrine.engaged = true;
       shrine.waveTimer = c.firstWaveDelay;
       shrine.novaTimer = Math.max(shrine.novaTimer, c.novaWarning + 0.5);
-      game.hud.banner('La balise se défend !', 2);
+      game.hud.banner('La terre protège ce point !', 2);
     }
 
     // Nova

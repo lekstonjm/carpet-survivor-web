@@ -40,7 +40,7 @@ export class Hud {
   }
 
   setDifficulty(healthMultiplier: number): void {
-    const text = `Difficulté x${healthMultiplier.toFixed(1)}`;
+    const text = `Colère x${healthMultiplier.toFixed(1)}`;
     if (text !== this.shownDifficulty) {
       this.shownDifficulty = text;
       this.difficultyEl.textContent = text;
@@ -65,7 +65,7 @@ export class Hud {
     }
     compass.classList.add('show');
     (compass.querySelector('.arrow') as HTMLElement).style.transform = `rotate(${angle.toFixed(3)}rad)`;
-    (compass.querySelector('.dist') as HTMLElement).textContent = `Balise ${Math.round(distance / 100)} m`;
+    (compass.querySelector('.dist') as HTMLElement).textContent = `Point ${Math.round(distance / 100)} m`;
   }
 
   setHp(hp: number, maxHp: number): void {
