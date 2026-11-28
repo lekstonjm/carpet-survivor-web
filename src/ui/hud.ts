@@ -190,6 +190,13 @@ export class Hud {
     this.choiceOverlay.classList.add('hidden');
   }
 
+  /** Masque l'écran d'accueil et l'écran de fin (saut de chapitre du menu de debug) */
+  hideOverlays(): void {
+    this.startOverlay.classList.add('hidden');
+    this.overOverlay.classList.add('hidden');
+    this.hideChoices();
+  }
+
   showGameOver(text: string, onRestart: () => void): void {
     el('over-stats').textContent = text;
     const button = el('btn-restart');

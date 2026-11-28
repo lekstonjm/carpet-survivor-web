@@ -5,6 +5,7 @@ import { GameRenderer } from './render/renderer';
 import { setBloomEnabled } from './render/hdr';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
+import { setupDebugMenu } from './ui/debug';
 
 const stage = document.getElementById('stage');
 if (!stage) throw new Error('#stage introuvable');
@@ -75,6 +76,7 @@ requestAnimationFrame(loop);
 // Crochets de test et de debug, activés par ?debug
 if (new URLSearchParams(location.search).has('debug')) {
   (window as unknown as { __game: Game }).__game = game;
+  setupDebugMenu(game);
 }
 
 // PWA: le service worker rend le jeu installable et jouable hors ligne (production uniquement)

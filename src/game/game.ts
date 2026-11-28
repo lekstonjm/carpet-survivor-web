@@ -21,9 +21,9 @@ import { Projectiles } from './projectiles';
 import { Satellites } from './satellites';
 import { Shrines } from './shrines';
 import { SHRINE_POOL, Stats, type Upgrade } from './stats';
-import { calmAnger } from './waves';
+import { calmAnger, waveStartTime } from './waves';
 
-export type GameState = 'ready' | 'playing' | 'shrine' | 'over';
+export type GameState = 'ready' | 'playing' | 'shrine' | 'over' | 'paused';
 
 const BEST_KEY = 'carpet-survivor-best';
 
@@ -64,6 +64,8 @@ export class Game {
   worm: Worm | null = null;
   /** Mer (visible quand le biome en a une) */
   readonly water = new Water();
+  /** Triches du menu de debug (?debug): elles survivent aux nouvelles parties */
+  readonly cheats = { invincible: false, lethal: false };
   /** Biome courant, et transformation en cours vers le suivant (t < 0: attente avant qu'elle commence) */
   biomeIndex = 0;
   private biomeChange: { to: number; t: number; fromSea: number } | null = null;
@@ -360,6 +362,49 @@ export class Game {
     }
   }
 
+  /** Passe immédiatement au biome `index` (sans transformation): sol, mer, ciel */
+  private setBiomeNow(index: number): void {
+    const biome = BIOMES[index];
+    this.biomeIndex = index;
+    this.biomeChange = null;
+    this.terrain.seaLevel = biome.seaLevel ?? -Infinity;
+    this.water.level = this.terrain.seaLevel;
+    this.terrain.repaint(biome, this.terrain.seaLevel);
+    this.gr.setPalette(biome, biome, 1);
+    this.shrines.liftAbove(this.terrain.seaLevel);
+  }
+
+  /**
+   * Debug: nouvelle partie qui démarre au début du chapitre `chapter` (0 = Désert), ou directement à sa vague de boss.
+   * Le temps, la colère et le biome sont réglés comme si on y était arrivé en jouant.
+   */
+  debugJump(chapter: number, boss: boolean): void {
+    this.reset();
+    this.hud.hideOverlays();
+    const every = CFG.boss.every;
+    const wave = chapter * every + (boss ? every - 1 : 0);
+    this.runTime = waveStartTime(this.enemies.scheduleData, wave);
+    this.angerLevel = 1 + 0.75 * (this.runTime / 60);
+    this.setBiomeNow(Math.min(chapter, BIOMES.length - 1));
+    this.hud.banner(`${chapter + 1}. ${BIOMES[Math.min(chapter, BIOMES.length - 1)].name}`, 2.5);
+    this.syncHud();
+  }
+
+  /** Debug: remplit la barre d'XP (les points d'acupuncture s'ouvrent) */
+  debugFillXp(): void {
+    this.collectXp(this.progression.xpToNext);
+  }
+
+  /** Debug: met en pause (menu ouvert) ou reprend */
+  setPaused(paused: boolean): void {
+    if (paused && this.state === 'playing') {
+      this.state = 'paused';
+      this.input.releaseAll();
+    } else if (!paused && this.state === 'paused') {
+      this.state = 'playing';
+    }
+  }
+
   /** Le ver vient de s'effondrer: la terre s'apaise nettement */
   bossDefeated(): void {
     // Puis le monde se transforme vers le biome suivant (s'il existe)
@@ -382,6 +427,7 @@ export class Game {
 
   damagePlayer(amount: number): void {
     if (this.state !== 'playing') return;
+    if (this.cheats.invincible) return;
     this.hud.flashHit();
     // Plus le coup est fort, plus ça secoue; les gros coups figent un instant
     this.feedback.shake(Math.min(0.6, Math.max(0.15, amount / 50)));
