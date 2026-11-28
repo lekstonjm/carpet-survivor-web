@@ -17,7 +17,7 @@ import { Projectiles } from './projectiles';
 import { Satellites } from './satellites';
 import { Shrines } from './shrines';
 import { SHRINE_POOL, Stats, type Upgrade } from './stats';
-import { getScaling } from './waves';
+import { calmAnger } from './waves';
 
 export type GameState = 'ready' | 'playing' | 'shrine' | 'over';
 
@@ -59,8 +59,10 @@ export class Game {
   readonly particles: Particles;
 
   private novaTimer = 0;
-  /** Colère de la terre (0..1), lissée: teinte le ciel */
-  private anger = 0;
+  /** Colère de la terre (« Colère x… »): renforce les rochers; monte avec le temps et les rochers tués */
+  angerLevel = 1;
+  /** Teinte du ciel (0..1), lissée, qui suit la colère */
+  private skyAnger = 0;
   private threatTimer = 0;
   private cameraReady = false;
   private readonly cameraPos = new THREE.Vector3();
@@ -132,7 +134,8 @@ export class Game {
     this.runTime = 0;
     this.kills = 0;
     this.novaTimer = 0;
-    this.anger = 0;
+    this.angerLevel = 1;
+    this.skyAnger = 0;
     this.gr.setAnger(0);
     this.threatTimer = 0;
     this.cameraReady = false;
@@ -155,13 +158,13 @@ export class Game {
   private simulate(dt: number): void {
     this.runTime += dt;
 
-    // La colère monte avec la difficulté et retombe un peu pendant les accalmies
-    const scaling = getScaling(this.enemies.scheduleData, this.runTime);
+    // La colère monte avec le temps (et avec chaque rocher tué, voir killEnemy)
+    this.angerLevel += (CFG.anger.perMinute / 60) * dt;
     // Plus sombre pendant une déferlante, plus clair pendant une accalmie
     const phase = this.enemies.phase;
-    const target = Math.min(1, Math.min(1, (scaling.health - 1) / 3) * (phase === 'lull' ? 0.55 : phase === 'surge' ? 1.35 : 1) + (phase === 'surge' ? 0.15 : 0));
-    this.anger += (target - this.anger) * Math.min(1, dt * 0.6);
-    this.gr.setAnger(this.anger);
+    const target = Math.min(1, Math.min(1, (this.angerLevel - 1) / 3) * (phase === 'lull' ? 0.55 : phase === 'surge' ? 1.35 : 1) + (phase === 'surge' ? 0.15 : 0));
+    this.skyAnger += (target - this.skyAnger) * Math.min(1, dt * 0.6);
+    this.gr.setAnger(this.skyAnger);
 
     this.player.update(dt, this.input.read(), this.stats, this.terrain);
     this.terrain.update(this.player.x, this.player.y);
@@ -189,7 +192,7 @@ export class Game {
 
   private syncHud(): void {
     this.hud.setTime(this.runTime);
-    this.hud.setDifficulty(getScaling(this.enemies.scheduleData, this.runTime).health);
+    this.hud.setDifficulty(this.angerLevel);
     this.hud.setHp(this.player.hp, this.player.maxHp);
     this.hud.setLevel(this.progression.level, this.progression.percent);
 
@@ -223,6 +226,8 @@ export class Game {
     this.particles.burst(enemy.x, enemy.y, enemy.z, enemy.color, 16, 600 * size, 90 * size, 0.55);
     if (dropXp) {
       this.orbs.spawn(enemy.x, enemy.y, enemy.z, enemy.xp);
+      // Chaque rocher abattu attise la colère de la terre
+      this.angerLevel += CFG.anger.perKill;
       // Tué par le joueur: il se soigne, davantage s'il était au contact
       const c = CFG.player;
       const p = this.player;
@@ -323,13 +328,15 @@ export class Game {
         this.stats.apply(skill);
         this.progression.consume();
         this.player.heal(CFG.player.healOnLevel);
+        // L'aiguille apaise la terre
+        this.angerLevel = calmAnger(this.angerLevel, CFG.anger.needleCalm);
         if (skill.stat === 'vitality') {
           // Vitalité: PV max augmentés, et soin complet
           this.player.maxHp = CFG.player.maxHp + this.stats.bonusHp;
           this.player.hp = this.player.maxHp;
         }
         this.state = 'playing';
-        this.hud.message(`Niveau ${this.progression.level} : ${skill.name}`, 3);
+        this.hud.message(`Niveau ${this.progression.level} : ${skill.name} · la colère retombe à x${this.angerLevel.toFixed(1)}`, 3.5);
         onCompleted();
       },
       () => {

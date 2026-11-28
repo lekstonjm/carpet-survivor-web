@@ -97,7 +97,10 @@ export class Player {
     const accel = p.acceleration * speedMult;
 
     // Direction: un stick vers la droite tourne le tapis vers la droite (yaw décroissant, vu de dessus)
-    this.yaw -= input.turn * p.turnRateDeg * DEG * dt;
+    // Courbe de rotation: précise près du centre du stick, virage serré stick à fond
+    const t = input.turn;
+    const turnRate = p.turnRateDeg * t + (p.turnRateFullDeg - p.turnRateDeg) * t * t * t;
+    this.yaw -= turnRate * DEG * dt;
 
     const wantX = (this.forwardX * input.forward + this.rightX * input.strafe) * maxSpeed;
     const wantY = (this.forwardY * input.forward + this.rightY * input.strafe) * maxSpeed;

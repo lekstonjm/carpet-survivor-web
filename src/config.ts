@@ -26,7 +26,8 @@ export const CFG = {
     acceleration: 2000,
     deceleration: 1500,
     riseSpeedRatio: 0.75, // vitesse verticale par rapport à la vitesse de vol
-    turnRateDeg: 110, // degrés par seconde à pleine inclinaison du stick
+    turnRateDeg: 110, // degrés par seconde: pente de la rotation près du centre du stick
+    turnRateFullDeg: 230, // degrés par seconde stick à fond (courbe: précis au centre, virage serré à fond)
     altitudeMin: 100, // hauteur au-dessus du sol
     altitudeMax: 2000,
     radius: 90,
@@ -114,7 +115,15 @@ export const CFG = {
     closeBoost: 2.5, // jusqu'à 2,5× quand ils se touchent
     cooldown: 0.35, // un ennemi éjecté ne peut l'être de nouveau qu'après ce délai
     cellSize: 420, // ≥ triggerGap + 2 × rayon du Tank (124)
+    maxEnemySpeed: 0.92, // aucun rocher ne vole plus vite que cette fraction de la vitesse de base du tapis
     maxSpeedFactor: 5, // vitesse max (éjections comprises) en multiple de la vitesse de l'ennemi
+  },
+
+  anger: {
+    // Colère de la terre (« Colère x… »): part de 1, monte avec le temps et avec les rochers tués, baisse avec les aiguilles
+    perMinute: 0.35,
+    perKill: 0.012, // par rocher tué par le joueur
+    needleCalm: 0.75, // baisse à chaque aiguille plantée (jamais sous 1)
   },
 
   waves: {

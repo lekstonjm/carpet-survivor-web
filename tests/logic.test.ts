@@ -9,7 +9,7 @@ import { satellitePositions } from '../src/game/satellites';
 import { SeparationGrid } from '../src/game/separation';
 import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
-import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, getScaling, isLull, waveAt, wavePhase, waveStartTime } from '../src/game/waves';
+import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, calmAnger, getScaling, isLull, waveAt, wavePhase, waveStartTime } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
 import { blastCraterRadius, columnBaseHeight, columnHeight, craterPattern, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
 
@@ -379,13 +379,28 @@ describe('satellites', () => {
 });
 
 describe('vagues', () => {
-  it('monte la difficulté avec le temps', () => {
-    const t0 = getScaling(DEFAULT_SCHEDULE, 0);
-    const t60 = getScaling(DEFAULT_SCHEDULE, 60);
-    expect(t0.health).toBe(1);
-    expect(t60.health).toBeCloseTo(1.6, 6);
-    expect(t60.damage).toBeCloseTo(1.3, 6);
-    expect(t60.xp).toBeCloseTo(1.25, 6);
+  it('renforce les rochers avec la colère, la robustesse moins que la colère elle-même', () => {
+    const calm = getScaling(DEFAULT_SCHEDULE, 1);
+    expect(calm).toEqual({ health: 1, damage: 1, speed: 1, xp: 1 });
+    const angry = getScaling(DEFAULT_SCHEDULE, 4);
+    expect(angry.health).toBeCloseTo(1 + 0.6 * 3, 6); // Colère x4: PV x2,8 (et non x4)
+    expect(angry.health).toBeLessThan(4);
+    expect(angry.damage).toBeCloseTo(2.5, 6);
+    expect(angry.speed).toBeCloseTo(1.24, 6);
+  });
+
+  it('apaise la colère à chaque aiguille, jamais sous le calme', () => {
+    expect(calmAnger(3, CFG.anger.needleCalm)).toBeCloseTo(3 - CFG.anger.needleCalm, 6);
+    expect(calmAnger(1.2, CFG.anger.needleCalm)).toBe(1);
+    // Une minute de combat (temps + ~50 rochers) contre une aiguille: l'aiguille compte
+    const minute = CFG.anger.perMinute + 50 * CFG.anger.perKill;
+    expect(CFG.anger.needleCalm).toBeGreaterThan(minute / 2);
+  });
+
+  it('plafonne la vitesse des rochers sous celle du tapis', () => {
+    const fastest = FAST.speed * getScaling(DEFAULT_SCHEDULE, 10).speed;
+    expect(fastest).toBeGreaterThan(CFG.player.maxSpeed); // sans plafond, le Silex finirait plus rapide que le tapis
+    expect(CFG.enemyMotion.maxEnemySpeed).toBeLessThan(1);
   });
 
   it('fait des vagues d’un seul rocher, du plus simple au plus dur, puis recommence en plus dense', () => {
