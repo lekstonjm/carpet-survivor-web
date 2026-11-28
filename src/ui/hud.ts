@@ -68,6 +68,11 @@ export class Hud {
     (compass.querySelector('.dist') as HTMLElement).textContent = `Point ${Math.round(distance / 100)} m`;
   }
 
+  /** Cinématique: bandes noires en haut et en bas, interface de jeu estompée */
+  setCinematic(on: boolean): void {
+    document.body.classList.toggle('cinematic', on);
+  }
+
   /** Barre de vie du boss (null: masquée) */
   setBoss(name: string | null, fraction: number): void {
     const boss = el('boss');

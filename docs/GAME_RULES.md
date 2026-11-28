@@ -194,6 +194,16 @@ vers le biome suivant (2,5 s après, sur 12 s, avec un grondement et la bannièr
   profondeur; le ciel devient plus frais. On vole et tout se pose (bulles, tirs, points d'acupuncture) à la surface
   de l'eau; les rochers s'arrachent du fond marin et jaillissent dans une gerbe d'écume.
 
+## Cinématique d'apparition des boss
+
+- Quand un boss apparaît, **tout se fige**: le tapis s'arrête dans son élan, les rochers, les tirs, les points
+  d'acupuncture, le chrono et la colère sont en pause. Bandes noires en haut et en bas, interface de jeu masquée.
+- La caméra glisse (1,1 s) depuis sa place derrière le tapis vers un cadrage du boss: du côté du tapis, en retrait
+  (2600) et en hauteur (1100), regard sur le boss. Seuls le boss, la mer, les particules et les débris bougent.
+- Elle suit le rassemblement puis le surgissement, reste 2,2 s une fois le boss sorti (9 s de cadrage au plus),
+  puis revient derrière le tapis (1,1 s) et le jeu repart exactement où il s'était arrêté. Le boss ne blesse pas
+  le tapis pendant la cinématique.
+
 ## Boss : le Ver des profondeurs
 
 - **Rassemblement** (3 s, bannière « La terre se rassemble… »): à 3500 devant le tapis, des rochers s'arrachent

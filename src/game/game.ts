@@ -12,6 +12,7 @@ import { Arcs } from './arcs';
 import { BIOMES } from './biomes';
 import { Water } from '../render/water';
 import { Feedback } from './feedback';
+import { Cutscene, cinematicPose } from './cutscene';
 import { Worm } from './worm';
 import { Debris } from './debris';
 import { Orbs } from './orbs';
@@ -62,6 +63,8 @@ export class Game {
   readonly feedback = new Feedback();
   /** Boss en cours (Ver des profondeurs) */
   worm: Worm | null = null;
+  /** Cinématique en cours (apparition d'un boss): le jeu est figé, la caméra cadre le boss */
+  cutscene: Cutscene | null = null;
   /** Mer (visible quand le biome en a une) */
   readonly water = new Water();
   /** Triches du menu de debug (?debug): elles survivent aux nouvelles parties */
@@ -82,6 +85,7 @@ export class Game {
   private cameraReady = false;
   private readonly cameraPos = new THREE.Vector3();
   private readonly cameraTarget = new THREE.Vector3();
+  private readonly cineTarget = new THREE.Vector3();
 
   constructor(
     private readonly gr: GameRenderer,
@@ -115,8 +119,14 @@ export class Game {
     // Vague de boss: les rochers se rassemblent en Ver des profondeurs (un seul ver à la fois)
     this.enemies.onBossWave = (boss) => {
       if (this.worm?.alive) return;
-      this.worm = new Worm(this, boss);
+      const worm = new Worm(this, boss);
+      this.worm = worm;
       this.hud.banner('La terre se rassemble…', 3);
+      // Cinématique: on cadre le rassemblement puis la tête qui surgit, jusqu'à ce que le ver soit sorti du sol
+      this.startCutscene(new Cutscene(
+        () => (worm.head && worm.state !== 'gathering' ? { x: worm.head.x, y: worm.head.y, z: Math.max(worm.head.z, this.terrain.surfaceAt(worm.head.x, worm.head.y)) } : worm.origin),
+        () => worm.state === 'surface' || !worm.alive,
+      ));
     };
     this.enemies.onPhase = (phase) => {
       if (phase === 'surge') this.hud.banner('La terre se déchaîne !', 2.5);
@@ -152,6 +162,8 @@ export class Game {
     this.particles.clear();
     this.debris.clear();
     this.worm = null;
+    this.cutscene = null;
+    this.hud.setCinematic(false);
     this.hud.setBoss(null, 0);
     this.feedback.reset();
     this.biomeIndex = 0;
@@ -189,7 +201,36 @@ export class Game {
     this.gr.render();
   }
 
+  private startCutscene(cut: Cutscene): void {
+    this.cutscene = cut;
+    this.input.releaseAll();
+    this.hud.setCinematic(true);
+  }
+
+  /** Pendant une cinématique: seul le spectacle bouge (le boss, la mer, les particules, les débris) */
+  private simulateCutscene(dt: number): void {
+    const cut = this.cutscene!;
+    if (this.worm) {
+      this.worm.update(dt, this);
+      if (!this.worm.alive) this.worm = null;
+    }
+    this.terrain.update(this.player.x, this.player.y);
+    this.water.update(dt, this.player.x, this.player.y);
+    this.particles.setScale(this.gr.pointScale);
+    this.particles.update(dt);
+    this.debris.update(dt);
+    if (!cut.update(dt)) {
+      this.cutscene = null;
+      this.hud.setCinematic(false);
+    }
+    this.syncHud();
+  }
+
   private simulate(dt: number): void {
+    if (this.cutscene) {
+      this.simulateCutscene(dt);
+      return;
+    }
     this.runTime += dt;
 
     // La colère monte avec le temps (et avec chaque rocher tué, voir killEnemy)
@@ -611,7 +652,17 @@ export class Game {
 
     const camera = this.gr.camera;
     camera.position.copy(this.cameraPos);
-    camera.lookAt(this.cameraTarget);
+    if (this.cutscene) {
+      // Cinématique: la caméra glisse de sa place derrière le tapis vers le cadrage du boss, et en revient
+      const w = this.cutscene.weight;
+      const pose = cinematicPose(this.cutscene.focus(), p);
+      const minCineZ = this.terrain.surfaceAt(pose.pos.x, pose.pos.y) + 300;
+      camera.position.lerp({ x: pose.pos.x, y: pose.pos.y, z: Math.max(pose.pos.z, minCineZ) } as never, w);
+      this.cineTarget.copy(this.cameraTarget).lerp(pose.target as never, w);
+      camera.lookAt(this.cineTarget);
+    } else {
+      camera.lookAt(this.cameraTarget);
+    }
     // Tremblement des chocs, dans le repère de la caméra
     const [sx, sy, roll] = this.feedback.update(dt);
     if (sx !== 0 || sy !== 0) {
