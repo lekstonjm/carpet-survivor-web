@@ -79,10 +79,11 @@ export interface Schedule {
   rotation: WaveEntry[];
   /** Rythme des vagues: montée, déferlante, accalmie */
   pacing: Pacing;
-  hpPerMinute: number;
-  damagePerMinute: number;
-  speedPerMinute: number;
-  xpPerMinute: number;
+  /** Effet de la colère: +x par point de colère au-dessus de 1 */
+  hpPerAnger: number;
+  damagePerAnger: number;
+  speedPerAnger: number;
+  xpPerAnger: number;
 }
 
 export const GRUNT: EnemyType = {
@@ -130,10 +131,10 @@ export const DEFAULT_SCHEDULE: Schedule = {
     surgeMax: 4,
     cycleGrowth: 0.35,
   },
-  hpPerMinute: 0.6,
-  damagePerMinute: 0.3,
-  speedPerMinute: 0.05,
-  xpPerMinute: 0.25,
+  hpPerAnger: 0.6,
+  damagePerAnger: 0.5,
+  speedPerAnger: 0.08,
+  xpPerAnger: 0.42,
 };
 
 /** La vague numéro `index`: son type (rotation) et sa densité (plus forte à chaque tour). Fonction pure, testée. */
@@ -175,13 +176,19 @@ export function isLull(schedule: Schedule, seconds: number): boolean {
   return wavePhase(schedule, seconds).phase === 'lull';
 }
 
-export function getScaling(schedule: Schedule, seconds: number): Scaling {
-  const minutes = Math.max(0, seconds) / 60;
+/** Renforcement des rochers selon la colère de la terre (1 = calme) */
+export function getScaling(schedule: Schedule, anger: number): Scaling {
+  const a = Math.max(0, anger - 1);
   return {
-    health: 1 + schedule.hpPerMinute * minutes,
-    damage: 1 + schedule.damagePerMinute * minutes,
-    speed: 1 + schedule.speedPerMinute * minutes,
-    xp: 1 + schedule.xpPerMinute * minutes,
+    health: 1 + schedule.hpPerAnger * a,
+    damage: 1 + schedule.damagePerAnger * a,
+    speed: 1 + schedule.speedPerAnger * a,
+    xp: 1 + schedule.xpPerAnger * a,
   };
+}
+
+/** Colère après avoir planté une aiguille: elle baisse, sans jamais passer sous 1 */
+export function calmAnger(anger: number, calm: number): number {
+  return Math.max(1, anger - calm);
 }
 

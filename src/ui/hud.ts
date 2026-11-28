@@ -39,8 +39,8 @@ export class Hud {
     this.timeEl.textContent = `${m}:${s}`;
   }
 
-  setDifficulty(healthMultiplier: number): void {
-    const text = `Colère x${healthMultiplier.toFixed(1)}`;
+  setDifficulty(anger: number): void {
+    const text = `Colère x${anger.toFixed(1)}`;
     if (text !== this.shownDifficulty) {
       this.shownDifficulty = text;
       this.difficultyEl.textContent = text;

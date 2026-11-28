@@ -106,7 +106,8 @@ export class Enemy implements Body {
   ) {
     this.maxHp = type.fixedHp ? type.hp : type.hp * scaling.health;
     this.hp = this.maxHp;
-    this.speed = type.speed * scaling.speed;
+    // Jamais plus rapide que le tapis: on peut toujours semer un rocher
+    this.speed = Math.min(type.speed * scaling.speed, CFG.player.maxSpeed * CFG.enemyMotion.maxEnemySpeed);
     this.damage = type.damage * scaling.damage;
     this.xp = type.xp * scaling.xp;
     this.targetScale = type.scale;
@@ -417,7 +418,7 @@ export class EnemyManager {
 
   private updateWaves(game: Game): void {
     const now = game.runTime;
-    const scaling = getScaling(this.schedule, now);
+    const scaling = getScaling(this.schedule, game.angerLevel);
 
     // Rythme: montée, déferlante, accalmie. Pas d'apparition pendant une accalmie.
     const moment = wavePhase(this.schedule, now);

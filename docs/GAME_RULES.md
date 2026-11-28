@@ -15,14 +15,19 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   jaunes), Tank = **Granit** (pierre grise, veines violettes), Bomber = **Magma** (basalte noir, veines orange),
   Arc = **Magnétite** (pierre bleu sombre, veines cyan). Chaque rocher est un cube de sa matière, avec des veines
   lumineuses de sa couleur le long des arêtes.
-- **Colère** (affichée « Colère x… », c'est la difficulté): le ciel, le fond et le brouillard virent au rouge brûlé
-  et au pourpre quand elle monte (teinte maximale à Colère x4), et s'éclaircissent un peu pendant les accalmies.
+- **Colère** (affichée « Colère x… », c'est la difficulté): part de x1 et **monte avec le temps** (+0,35 par minute)
+  **et avec chaque rocher abattu par le joueur** (+0,012, soit environ +0,5 par minute de combat). **Chaque aiguille
+  plantée l'apaise** de 0,75 (jamais sous x1): planter des aiguilles calme la partie. Le ciel, le fond et le brouillard
+  virent au rouge brûlé et au pourpre quand elle monte (teinte maximale à Colère x4), s'assombrissent pendant les
+  déferlantes et s'éclaircissent pendant les accalmies.
 - Bannières: « La terre se soulève : *rochers* » au début d'une vague, « Accalmie : la terre reprend son souffle »,
   « La terre protège ce point ! » quand un point se défend, « La terre s'apaise… » quand une aiguille est plantée.
 
 ## Le tapis
 
 - Vol inertiel: vitesse max 2000, accélération 2000, décélération 1500.
+- Rotation en courbe: précise près du centre du stick (36°/s à 30 %, 70°/s à mi-course), virage serré stick à fond
+  (230°/s).
 - Commandes: un stick pour avancer/reculer et tourner (à droite par défaut, réglable sur l'écran d'accueil et
   mémorisé), l'autre pour glisser et monter/descendre.
 - Mode **1 stick, vitesse auto** (au choix sur l'écran d'accueil, mémorisé): le tapis vole toujours à pleine vitesse,
@@ -117,8 +122,9 @@ La cadence est divisée par la pression du moment (montée ou déferlante) et pa
 d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau du joueur.
 
 - **Vagues marquées**: chaque vague démarre par une salve de 3 groupes d'un coup.
-- **Colère** (difficulté) par minute de jeu: PV +60 % (sauf les Mottes et les Silex, dont les PV restent à 1: une balle
-  les tue toujours), dégâts +30 %, vitesse +5 %, XP +25 %.
+- **Effet de la colère** sur les rochers qui sortent du sol, par point au-dessus de x1: PV +60 % (sauf les Mottes et
+  les Silex, dont les PV restent à 1: une balle les tue toujours), dégâts +50 %, vitesse +8 %, XP +42 %. À Colère x4,
+  un Granit a donc 2,8 fois ses PV de base. Aucun rocher ne vole plus vite que 92 % de la vitesse de base du tapis.
 - Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.
 - Apparition à 2000–4000 du joueur, dans 85 % des cas dans l'arc de ±100° devant sa direction de vol.
 - **Bomber**: à moins de 500 du tapis, il s'amorce (ralentit, clignote, grossit) et explose 0,7 s plus tard, ou tout
