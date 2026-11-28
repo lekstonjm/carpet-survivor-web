@@ -98,16 +98,16 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
 | Bomber (orange) | 2 | 1250 | 30 (explosion) | 2 | 0,9 | 200 – 1200 |
 | Arc (cyan) | 3 | 1000 | 8 (contact et par choc d'arc) | 2 | 0,8 | 300 – 1200 |
 
-Calendrier: **une vague toutes les 80 s**, à partir de 5 s, chacune en trois temps:
+Calendrier: **une vague toutes les 60 s**, à partir de 5 s, chacune en trois temps:
 
-1. **Montée** (45 s): la pression part de 35 % et monte en courbe, lentement puis de plus en plus vite, jusqu'à 100 %.
-2. **Déferlante** (15 s): bannière « La terre se déchaîne ! », apparitions 2,6 fois plus rapides (+0,25 à chaque
+1. **Montée** (33 s): la pression part de 35 % et monte en courbe, lentement puis de plus en plus vite, jusqu'à 100 %.
+2. **Déferlante** (12 s): bannière « La terre se déchaîne ! », apparitions 2,6 fois plus rapides (+0,25 à chaque
    vague, au plus 4 fois), plafonds par type doublés, ciel plus sombre. Chaque type actif lâche un groupe d'un coup.
-3. **Accalmie** (20 s): bannière « Accalmie : la terre reprend son souffle », aucune nouvelle apparition: le temps
+3. **Accalmie** (15 s): bannière « Accalmie : la terre reprend son souffle », aucune nouvelle apparition: le temps
    de nettoyer et de ramasser les bulles. Les points d'acupuncture, eux, continuent de se défendre.
 
-**Une vague sur six est une vague de boss** (la 6e, la 12e…), juste après chaque tour des cinq rochers (voir
-« Boss »). Pendant sa vague, aucun autre rocher n'apparaît.
+**Une vague sur cinq est une vague de boss** (la 5e, la 10e…): 4 vagues puis le boss, soit environ 5 minutes par
+biome (voir « Boss » et « Biomes »). Pendant sa vague, aucun autre rocher n'apparaît.
 
 **Chaque vague ordinaire ne contient qu'un seul type de rocher**, annoncé par la bannière « Vague N : *rocher* », dans l'ordre
 de difficulté. Puis la rotation recommence, **35 % plus dense** à chaque tour complet (en plus de la colère qui
@@ -115,12 +115,13 @@ monte et des déferlantes qui durcissent). Les rochers d'une vague encore en vie
 
 | Vague | Dès | Rocher | Cadence à pleine pression | Plafond (doublé en déferlante) |
 |---|---|---|---|---|
-| 1, 7, 13… | 5 s, 485 s… | Mottes | 1 toutes les 1,2 s | — |
-| 2, 8… | 85 s | Granit | 1 toutes les 3 s | 8 en vie |
-| 3, 9… | 165 s | Magnétite (par paire) | 1 paire toutes les 5 s | 10 en vie |
-| 4, 10… | 245 s | Magma | 1 toutes les 2 s | 8 en vie |
-| 5, 11… | 325 s | Silex |
-| **6, 12…** | **405 s** | **Ver des profondeurs** (boss) | | | 1 toutes les 1,4 s | — |
+| 1 | 0:05 | Mottes | 1 toutes les 1,2 s | — |
+| 2 | 1:05 | Granit | 1 toutes les 3 s | 8 en vie |
+| 3 | 2:05 | Magnétite (par paire) | 1 paire toutes les 5 s | 10 en vie |
+| 4 | 3:05 | Magma | 1 toutes les 2 s | 8 en vie |
+| **5** | **4:05** | **Boss du biome** | | |
+| 6, 7, 8, 9 | 5:05… | Silex, Mottes, Granit, Magnétite… (la rotation continue) | | |
+| **10** | **9:05** | **Boss du biome suivant** | | |
 
 La cadence est divisée par la pression du moment (montée ou déferlante) et par la densité du tour. Les points
 d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau du joueur.
@@ -162,11 +163,35 @@ d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau 
   0,35 s. Vitesse max, éjections comprises: 5× la vitesse de l'ennemi. Calcul sur une grille de cases de 420:
   chaque ennemi ne teste que ses voisins.
 
+## Retours (chocs)
+
+- **Tremblement de caméra**: chaque choc ajoute une secousse qui s'estompe vite; un choc lointain secoue moins
+  (au carré de la distance relative), plus du tout au-delà de son rayon. Atténué à 35 % si l'appareil demande moins
+  d'animations (réglage « réduire les animations »).
+- **Arrêt sur image** (le jeu se fige un instant, la caméra continue de trembler): coup reçu d'au moins 25 PV
+  (0,05 s), Granit abattu (0,045 s), effondrement du ver (0,14 s).
+- **Vibration du téléphone** (si l'appareil le permet): coups reçus, explosions proches, surgissement et plongées
+  du ver, aiguille plantée, effondrement du ver.
+- Sources: coups reçus (selon les dégâts), explosions de Magma, Granit abattu, rassemblement du ver (grondement qui
+  monte), surgissement, plongées et resurgissements du ver, effondrement du ver, aiguille qui se plante.
+
 ## Interface
 
 - Chrono, difficulté, barre de PV, niveau et barre d'XP, annonce de chaque nouvelle vague.
 - **Indicateur de menace**: les bords de l'écran se teintent de la couleur des ennemis proches (moins de 4000) du
   côté d'où ils viennent; le bord pulse quand la menace est très proche.
+
+## Biomes
+
+Le jeu traverse quatre biomes, un par boss (environ 20 minutes): **Désert** (Ver des profondeurs), **Mer**
+(pieuvre, à venir), **Montagne** (à venir), **Volcan** (à venir). Quand un boss s'effondre, le monde se transforme
+vers le biome suivant (2,5 s après, sur 12 s, avec un grondement et la bannière du nouveau biome).
+
+- **Désert**: sable, ciel bleu et horizon doré.
+- **Mer**: « la terre pleure… la mer monte ». Une mer à facettes qui ondule monte du fond jusqu'au niveau 380 et
+  noie les creux: ne restent que les hauteurs, en îles bordées de sable mouillé; le fond marin s'assombrit avec la
+  profondeur; le ciel devient plus frais. On vole et tout se pose (bulles, tirs, points d'acupuncture) à la surface
+  de l'eau; les rochers s'arrachent du fond marin et jaillissent dans une gerbe d'écume.
 
 ## Boss : le Ver des profondeurs
 

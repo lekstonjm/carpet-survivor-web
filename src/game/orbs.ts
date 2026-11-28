@@ -98,7 +98,7 @@ export class Orbs {
           continue; // éteinte
         }
         // Chute jusqu'au sol
-        const ground = game.terrain.heightAt(orb.x, orb.y) + orbRestHeight;
+        const ground = game.terrain.surfaceAt(orb.x, orb.y) + orbRestHeight;
         if (orb.z > ground) {
           orb.vz -= orbGravity * dt;
           orb.z = Math.max(ground, orb.z + orb.vz * dt);

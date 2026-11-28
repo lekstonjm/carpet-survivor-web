@@ -74,7 +74,7 @@ export class Player {
   reset(terrain: Terrain): void {
     this.x = 0;
     this.y = 0;
-    this.z = terrain.heightAt(0, 0) + CFG.player.startAltitude;
+    this.z = terrain.surfaceAt(0, 0) + CFG.player.startAltitude;
     this.vx = this.vy = this.vz = 0;
     this.yaw = 0;
     this.maxHp = CFG.player.maxHp;
@@ -115,7 +115,7 @@ export class Player {
     this.z += this.vz * dt;
 
     // Altitude bornée par rapport au relief: jamais sous le sol, jamais au-dessus du plafond de vol
-    const ground = terrain.heightAt(this.x, this.y);
+    const ground = terrain.surfaceAt(this.x, this.y);
     const minZ = ground + p.altitudeMin;
     const maxZ = ground + p.altitudeMax;
     if (this.z < minZ) {

@@ -260,7 +260,7 @@ export class Enemy implements Body {
     this.z += this.vz * dt;
 
     // Ne jamais passer sous le sol
-    const minZ = game.terrain.heightAt(this.x, this.y) + CFG.spawner.minGroundClearance;
+    const minZ = game.terrain.surfaceAt(this.x, this.y) + CFG.spawner.minGroundClearance;
     if (this.z < minZ) {
       this.z = minZ;
       if (this.vz < 0) this.vz = 0;
@@ -498,7 +498,7 @@ export class EnemyManager {
     const gap = CFG.arc.cohesion * 0.8;
     const x2 = x - ((p.y - y) / flat) * gap;
     const y2 = y + ((p.x - x) / flat) * gap;
-    const mate = this.spawnAt(wave.type, scaling, x2, y2, Math.max(z, game.terrain.heightAt(x2, y2) + 200));
+    const mate = this.spawnAt(wave.type, scaling, x2, y2, Math.max(z, game.terrain.surfaceAt(x2, y2) + 200));
     if (mate) {
       enemy.partner = mate;
       mate.partner = enemy;
@@ -556,7 +556,7 @@ export class EnemyManager {
 
     const minH = type.heightMin !== undefined && type.heightMax !== undefined ? type.heightMin : s.heightMin;
     const maxH = type.heightMin !== undefined && type.heightMax !== undefined ? type.heightMax : s.heightMax;
-    return [x, y, game.terrain.heightAt(x, y) + rand(Math.min(minH, maxH), Math.max(minH, maxH))];
+    return [x, y, game.terrain.surfaceAt(x, y) + rand(Math.min(minH, maxH), Math.max(minH, maxH))];
   }
 
   /** Les ennemis laissés loin derrière sont replacés devant le joueur, avec leurs PV actuels */

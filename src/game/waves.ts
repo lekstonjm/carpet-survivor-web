@@ -108,7 +108,7 @@ export const ARC: EnemyType = {
 };
 
 /**
- * Calendrier: une vague toutes les 80 s (45 s de montée, 15 s de déferlante, 20 s d'accalmie), chacune d'un seul
+ * Calendrier: une vague toutes les 60 s (33 s de montée, 12 s de déferlante, 15 s d'accalmie), chacune d'un seul
  * type de rocher, du plus simple au plus dur: Mottes, Granit, Magnétite, Magma, Silex. Puis la rotation recommence,
  * plus dense à chaque tour.
  */
@@ -132,9 +132,9 @@ export const DEFAULT_SCHEDULE: Schedule = {
   ],
   pacing: {
     firstWave: 5,
-    build: 45,
-    surge: 15,
-    lull: 20,
+    build: 33,
+    surge: 12,
+    lull: 15,
     buildFloor: 0.35,
     surgeBase: 2.6,
     surgeGrowth: 0.25,

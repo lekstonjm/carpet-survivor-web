@@ -63,7 +63,8 @@ export class Projectiles {
     const fy = p.forwardY;
     const originX = p.x + fx * 100;
     const originY = p.y + fy * 100;
-    const damage = CFG.spell.damage * stats.damageMult;
+    // Triche « tir létal » (menu de debug): chaque tir tue
+    const damage = game.cheats.lethal ? 1e6 : CFG.spell.damage * stats.damageMult;
 
     // Salve en éventail: 1 projectile de base + les projectiles supplémentaires débloqués
     const count = 1 + stats.extraProjectiles;
@@ -131,7 +132,7 @@ export class Projectiles {
       pr.z = ez;
       pr.travelled += step;
 
-      if (alive && game.terrain.heightAt(pr.x, pr.y) > pr.z - 4) {
+      if (alive && game.terrain.surfaceAt(pr.x, pr.y) > pr.z - 4) {
         game.particles.burst(pr.x, pr.y, pr.z, pr.color, 8, 350, 70, 0.35);
         alive = false;
       }

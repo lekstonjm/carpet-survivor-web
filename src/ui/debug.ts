@@ -1,0 +1,84 @@
+import { BIOMES, CHAPTERS } from '../game/biomes';
+import type { Game } from '../game/game';
+
+/**
+ * Menu de debug (?debug dans l'adresse): sauter au début ou au boss d'un chapitre, vie infinie, tir létal,
+ * barre d'XP pleine. Le jeu est en pause tant que le menu est ouvert.
+ */
+export function setupDebugMenu(game: Game): void {
+  const button = document.createElement('button');
+  button.id = 'btn-debug';
+  button.textContent = 'Debug';
+  document.body.appendChild(button);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'overlay-debug';
+  overlay.className = 'overlay hidden';
+  const panel = document.createElement('div');
+  panel.className = 'panel debug';
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  const close = (): void => {
+    overlay.classList.add('hidden');
+    game.setPaused(false);
+  };
+
+  const action = (label: string, run: () => void, disabled = false): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.className = 'secondary';
+    b.textContent = label;
+    b.disabled = disabled;
+    b.addEventListener('click', run);
+    return b;
+  };
+
+  const toggle = (label: string, get: () => boolean, set: (v: boolean) => void): HTMLButtonElement => {
+    const b = action('', () => {
+      set(!get());
+      refresh();
+    });
+    const refresh = (): void => {
+      b.textContent = `${label} : ${get() ? 'oui' : 'non'}`;
+      b.classList.toggle('on', get());
+    };
+    refresh();
+    return b;
+  };
+
+  const render = (): void => {
+    panel.replaceChildren();
+    const title = document.createElement('h2');
+    title.textContent = 'Debug';
+    panel.appendChild(title);
+
+    CHAPTERS.forEach((chapter, i) => {
+      const row = document.createElement('div');
+      row.className = 'debug-row';
+      const name = document.createElement('span');
+      name.textContent = `${i + 1}. ${chapter.name}`;
+      const ready = i < BIOMES.length;
+      row.append(
+        name,
+        action('Début', () => { game.debugJump(i, false); close(); }, !ready),
+        action(`Boss : ${chapter.boss}`, () => { game.debugJump(i, true); close(); }, !ready),
+      );
+      panel.appendChild(row);
+    });
+
+    const cheats = document.createElement('div');
+    cheats.className = 'debug-row';
+    cheats.append(
+      toggle('Vie infinie', () => game.cheats.invincible, (v) => { game.cheats.invincible = v; }),
+      toggle('Tir létal', () => game.cheats.lethal, (v) => { game.cheats.lethal = v; }),
+      action('Barre pleine', () => { game.debugFillXp(); close(); }, game.state === 'ready'),
+    );
+    panel.append(cheats, action('Fermer', close));
+  };
+
+  button.addEventListener('click', () => {
+    render();
+    overlay.classList.remove('hidden');
+    game.setPaused(true);
+  });
+}

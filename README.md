@@ -15,7 +15,8 @@ comme une application (PWA). C'est le pendant web du projet Unreal
   l'altitude.
 
 Paramètres d'URL: `?q=low|medium|high` force la qualité graphique, `?terrain=lisse` remplace le terrain cubique par
-l'ancien relief lisse, `?debug` expose `window.__game` pour les tests.
+l'ancien relief lisse, `?debug` affiche un menu de debug (aller au début ou au boss de chaque chapitre, vie infinie,
+tir létal, barre d'XP pleine; le jeu est en pause tant qu'il est ouvert) et expose `window.__game` pour les tests.
 
 ## Développer
 

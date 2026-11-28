@@ -97,7 +97,7 @@ class Shrine {
   waveTimer = 0;
   readonly spawned: Enemy[] = [];
 
-  constructor(readonly site: ShrineSite, readonly z: number, used: boolean) {
+  constructor(readonly site: ShrineSite, public z: number, used: boolean) {
     this.used = used;
     this.novaTimer = this.nextNovaDelay();
 
@@ -255,6 +255,16 @@ export class Shrines {
     return best;
   }
 
+  /** La mer monte: les points d'acupuncture restent à sa surface */
+  liftAbove(level: number): void {
+    for (const shrine of this.active.values()) {
+      if (shrine.z < level) {
+        shrine.z = level;
+        shrine.group.position.z = level;
+      }
+    }
+  }
+
   /** Balise pas encore utilisée la plus proche, parmi celles chargées */
   nearestUnused(x: number, y: number): ShrineSite | null {
     let best: ShrineSite | null = null;
@@ -273,7 +283,7 @@ export class Shrines {
     const k = key(cx, cy);
     if (this.active.has(k)) return;
 
-    const z = this.game().terrain.heightAt(site.x, site.y);
+    const z = this.game().terrain.surfaceAt(site.x, site.y);
     const shrine = new Shrine(site, z, this.usedKeys.has(k));
     this.active.set(k, shrine);
     this.group.add(shrine.group);
@@ -301,6 +311,8 @@ export class Shrines {
         game.particles.ring(shrine.site.x, shrine.site.y, shrine.centerZ, calm, 64, 2600, 120, 0.9);
         game.particles.burst(shrine.site.x, shrine.site.y, shrine.centerZ, calm, 30, 900, 110, 0.8, 6);
         game.hud.banner('La terre s\'apaise…', 2);
+        game.feedback.impact(0.3, game.distanceToPlayer(shrine.site.x, shrine.site.y, shrine.centerZ), 4000);
+        game.feedback.vibrate(60);
       }
       if (shrine.used) continue;
 
@@ -393,7 +405,7 @@ export class Shrines {
       const r = rand(650, 1100);
       const x = shrine.site.x + Math.cos(a) * r;
       const y = shrine.site.y + Math.sin(a) * r;
-      const z = game.terrain.heightAt(x, y) + rand(300, 1300);
+      const z = game.terrain.surfaceAt(x, y) + rand(300, 1300);
       const enemy = game.enemies.spawnAt(type, scaling, x, y, z);
       if (!enemy) break;
       shrine.spawned.push(enemy);
