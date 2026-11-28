@@ -268,7 +268,8 @@ button.hand { margin: 0 0 12px; font-size: 15px; }
   #choice-skip { margin-top: 6px; padding: 6px; font-size: 14px; }
 }
 
-/* Menu de debug (?debug) */
+/* Menu de debug (?debug, ou 5 touches sur le titre) */
+#overlay-start h1 { -webkit-tap-highlight-color: transparent; user-select: none; }
 #btn-debug {
   position: fixed; z-index: 20; right: calc(10px + var(--safe-right)); top: calc(42px + var(--safe-top));
   padding: 6px 10px; font-size: 12px; background: rgba(0, 0, 0, 0.55); color: #ffd27a; border: 1px solid #ffd27a;

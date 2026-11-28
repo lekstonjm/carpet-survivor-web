@@ -17,6 +17,8 @@ comme une application (PWA). C'est le pendant web du projet Unreal
 Paramètres d'URL: `?q=low|medium|high` force la qualité graphique, `?terrain=lisse` remplace le terrain cubique par
 l'ancien relief lisse, `?debug` affiche un menu de debug (aller au début ou au boss de chaque chapitre, vie infinie,
 tir létal, barre d'XP pleine; le jeu est en pause tant qu'il est ouvert) et expose `window.__game` pour les tests.
+Dans l'application installée (qui démarre sans paramètre), toucher 5 fois de suite le titre de l'écran d'accueil
+active le menu de debug, de façon mémorisée; le même geste le désactive.
 
 ## Développer
 

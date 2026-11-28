@@ -2,10 +2,10 @@ import { BIOMES, CHAPTERS } from '../game/biomes';
 import type { Game } from '../game/game';
 
 /**
- * Menu de debug (?debug dans l'adresse): sauter au début ou au boss d'un chapitre, vie infinie, tir létal,
+ * Menu de debug (?debug dans l'adresse, ou 5 touches sur le titre de l'écran d'accueil): sauter au début ou au boss d'un chapitre, vie infinie, tir létal,
  * barre d'XP pleine. Le jeu est en pause tant que le menu est ouvert.
  */
-export function setupDebugMenu(game: Game): void {
+export function setupDebugMenu(game: Game): { setVisible: (visible: boolean) => void } {
   const button = document.createElement('button');
   button.id = 'btn-debug';
   button.textContent = 'Debug';
@@ -81,4 +81,11 @@ export function setupDebugMenu(game: Game): void {
     overlay.classList.remove('hidden');
     game.setPaused(true);
   });
+
+  return {
+    setVisible: (visible: boolean) => {
+      button.style.display = visible ? '' : 'none';
+      if (!visible) close();
+    },
+  };
 }
