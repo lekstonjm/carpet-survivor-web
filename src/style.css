@@ -63,6 +63,12 @@ html, body {
   text-shadow: 0 0 10px rgba(127, 227, 255, 0.9);
 }
 #compass .dist { display: block; }
+/* Barre de vie du boss */
+#boss { display: none; margin: 8px auto 0; width: min(60vw, 420px); }
+#boss.show { display: block; }
+#boss .name { display: block; font-weight: 800; font-size: clamp(13px, 2.4vw, 17px); color: #ff8a4c; letter-spacing: 0.5px; }
+#boss .bar { height: 10px; margin-top: 3px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 140, 80, 0.6); border-radius: 6px; overflow: hidden; }
+#boss .fill { height: 100%; width: 100%; background: linear-gradient(90deg, #c2271b, #ff8a4c); transition: width 0.15s; }
 #banner {
   margin-top: 10px;
   font-size: clamp(24px, 6vw, 44px);

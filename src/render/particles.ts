@@ -98,6 +98,23 @@ export class Particles {
     }
   }
 
+  /** Traînée de particules qui file d'un point vers un autre en `life` secondes (rassemblement d'un boss) */
+  stream(
+    fromX: number, fromY: number, fromZ: number, toX: number, toY: number, toZ: number,
+    color: [number, number, number], count: number, size: number, life: number,
+  ): void {
+    for (let n = 0; n < count; n++) {
+      const i = this.cursor;
+      this.cursor = (this.cursor + 1) % this.capacity;
+      const l = life * (0.8 + Math.random() * 0.4);
+      const jx = (Math.random() - 0.5) * 120;
+      const jy = (Math.random() - 0.5) * 120;
+      const jz = (Math.random() - 0.5) * 120;
+      this.setParticle(i, fromX + jx, fromY + jy, fromZ + jz,
+        (toX - fromX) / l, (toY - fromY) / l, (toZ - fromZ) / l, color, size, l, 5, 0, 0);
+    }
+  }
+
   /** Anneau horizontal qui s'étend (onde de nova) */
   ring(x: number, y: number, z: number, color: [number, number, number], count: number, speed: number, size: number, life: number): void {
     for (let n = 0; n < count; n++) {

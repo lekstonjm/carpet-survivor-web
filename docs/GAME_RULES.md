@@ -15,8 +15,8 @@ Unités = unités Unreal (1 uu = 1 cm). Les valeurs numériques vivent dans [`sr
   jaunes), Tank = **Granit** (pierre grise, veines violettes), Bomber = **Magma** (basalte noir, veines orange),
   Arc = **Magnétite** (pierre bleu sombre, veines cyan). Chaque rocher est un cube de sa matière, avec des veines
   lumineuses de sa couleur le long des arêtes.
-- **Colère** (affichée « Colère x… », c'est la difficulté): part de x1 et **monte avec le temps** (+0,35 par minute)
-  **et avec chaque rocher abattu par le joueur** (+0,012, soit environ +0,5 par minute de combat). **Chaque aiguille
+- **Colère** (affichée « Colère x… », c'est la difficulté): part de x1 et **monte avec le temps** (+0,45 par minute)
+  **et avec chaque rocher abattu par le joueur** (+0,016, soit environ +0,8 par minute de combat). **Chaque aiguille
   plantée l'apaise** de 0,75 (jamais sous x1): planter des aiguilles calme la partie. Le ciel, le fond et le brouillard
   virent au rouge brûlé et au pourpre quand elle monte (teinte maximale à Colère x4), s'assombrissent pendant les
   déferlantes et s'éclaircissent pendant les accalmies.
@@ -106,17 +106,21 @@ Calendrier: **une vague toutes les 80 s**, à partir de 5 s, chacune en trois te
 3. **Accalmie** (20 s): bannière « Accalmie : la terre reprend son souffle », aucune nouvelle apparition: le temps
    de nettoyer et de ramasser les bulles. Les points d'acupuncture, eux, continuent de se défendre.
 
-**Chaque vague ne contient qu'un seul type de rocher**, annoncé par la bannière « Vague N : *rocher* », dans l'ordre
+**Une vague sur six est une vague de boss** (la 6e, la 12e…), juste après chaque tour des cinq rochers (voir
+« Boss »). Pendant sa vague, aucun autre rocher n'apparaît.
+
+**Chaque vague ordinaire ne contient qu'un seul type de rocher**, annoncé par la bannière « Vague N : *rocher* », dans l'ordre
 de difficulté. Puis la rotation recommence, **35 % plus dense** à chaque tour complet (en plus de la colère qui
 monte et des déferlantes qui durcissent). Les rochers d'une vague encore en vie restent quand la suivante arrive.
 
 | Vague | Dès | Rocher | Cadence à pleine pression | Plafond (doublé en déferlante) |
 |---|---|---|---|---|
-| 1, 6, 11… | 5 s, 405 s… | Mottes | 1 toutes les 1,2 s | — |
-| 2, 7… | 85 s | Granit | 1 toutes les 3 s | 8 en vie |
-| 3, 8… | 165 s | Magnétite (par paire) | 1 paire toutes les 5 s | 10 en vie |
-| 4, 9… | 245 s | Magma | 1 toutes les 2 s | 8 en vie |
-| 5, 10… | 325 s | Silex | 1 toutes les 1,4 s | — |
+| 1, 7, 13… | 5 s, 485 s… | Mottes | 1 toutes les 1,2 s | — |
+| 2, 8… | 85 s | Granit | 1 toutes les 3 s | 8 en vie |
+| 3, 9… | 165 s | Magnétite (par paire) | 1 paire toutes les 5 s | 10 en vie |
+| 4, 10… | 245 s | Magma | 1 toutes les 2 s | 8 en vie |
+| 5, 11… | 325 s | Silex |
+| **6, 12…** | **405 s** | **Ver des profondeurs** (boss) | | | 1 toutes les 1,4 s | — |
 
 La cadence est divisée par la pression du moment (montée ou déferlante) et par la densité du tour. Les points
 d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau du joueur.
@@ -163,6 +167,26 @@ d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau 
 - Chrono, difficulté, barre de PV, niveau et barre d'XP, annonce de chaque nouvelle vague.
 - **Indicateur de menace**: les bords de l'écran se teintent de la couleur des ennemis proches (moins de 4000) du
   côté d'où ils viennent; le bord pulse quand la menace est très proche.
+
+## Boss : le Ver des profondeurs
+
+- **Rassemblement** (3 s, bannière « La terre se rassemble… »): à 3500 devant le tapis, des rochers s'arrachent
+  du sol tout autour (petits cratères, blocs projetés) et filent en traînées lumineuses vers le point de rassemblement.
+- **Surgissement**: grand cratère (rayon 4 blocs), le ver jaillit du sol, bannière « Ver des profondeurs ! » et
+  barre de vie (celle de la tête) sous le chrono. Les segments sortent du sol l'un après l'autre.
+- **Corps**: une tête (gros cube, 45 PV de base × colère, +30 % par ver) et 12 segments (6 PV × colère; +4 segments
+  par ver), espacés de 230 le long du chemin suivi par la tête.
+- **Comportement**: il chasse le tapis en surface pendant 7 s en grands arcs ondulants (vitesse 1250, +100 par ver,
+  virage limité à 75°/s, plus sec quand il est loin ou qu'il a dépassé le tapis), à une altitude proche de la sienne
+  (250 à 1800 au-dessus du sol). Puis il **plonge** (cratère à l'entrée), file sous terre vers le tapis pendant
+  2,2 s et **ressurgit dessous** (cratère de 3 blocs à la sortie). Il reste entre 1000 sous le sol et 2200 au-dessus.
+- **Dégâts**: toucher la tête coûte 30 PV × colère, un segment 15 × colère (au plus une fois toutes les 0,6 s).
+- **Le combattre**: tirs, nova et explosions de Magma le blessent normalement; un satellite le ronge (14 PV/s) au
+  lieu de l'effacer d'un coup; les arcs de Magnétite ne le touchent pas. **Chaque segment détruit retombe en Motte**
+  (qui chasse le tapis). **Détruire la tête effondre tout le ver** : tous les segments tombent en pluie de blocs et
+  de bulles d'XP, bannière « Le ver s'effondre ! », et la **colère baisse de 1**.
+- Un seul ver à la fois: s'il vit encore à la vague de boss suivante, aucun autre ne se forme; les vagues ordinaires
+  reprennent après la sienne même s'il est encore là.
 
 ## Monde
 

@@ -61,6 +61,12 @@ export class Satellites {
       for (const enemy of game.enemies.list) {
         if (!enemy.alive) continue;
         if (Math.hypot(enemy.x - sx, enemy.y - sy, enemy.z - sz) <= enemy.hitRadius + c.hitRadius) {
+          if (enemy.controlled) {
+            // Un boss résiste: le satellite le ronge au lieu de l'effacer
+            if (Math.random() < dt * 8) game.particles.burst(sx, sy, sz, COLOR, 4, 300, 50, 0.3);
+            if (enemy.takeDamage(CFG.boss.satelliteDps * dt)) game.killEnemy(enemy, true);
+            continue;
+          }
           game.particles.burst(sx, sy, sz, COLOR, 10, 450, 80, 0.4);
           game.killEnemy(enemy, true);
         }

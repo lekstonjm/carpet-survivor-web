@@ -69,6 +69,8 @@ export class Enemy implements Body {
   partner: Enemy | null = null;
   /** Bombers: temps restant avant l'explosion (< 0: pas amorcé) */
   fuse = -1;
+  /** Partie d'un boss: position pilotée de l'extérieur (pas de vol autonome, pas de répulsion, pas de recyclage) */
+  controlled = false;
   // Paramètres tirés au hasard: deux ennemis du même style ne volent pas pareil
   private readonly side = Math.random() < 0.5 ? -1 : 1;
   private readonly weaveFreq = rand(1.2, 2.6);
@@ -160,7 +162,26 @@ export class Enemy implements Body {
     this.syncMesh();
   }
 
+  /** Place une partie de boss (position et orientation imposées par le boss) */
+  place(x: number, y: number, z: number, yaw: number, pitch = 0): void {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.mesh.rotation.set(0, pitch, yaw);
+    this.syncMesh();
+  }
+
   update(dt: number, game: Game): void {
+    if (this.controlled) {
+      // Partie de boss: seulement le clignotement quand elle encaisse
+      this.mesh.scale.setScalar(this.targetScale);
+      if (this.flash > 0) {
+        this.flash -= dt;
+        if (this.flash > 0) this.material.emissive.setRGB(1, 1, 1);
+        else this.material.emissive.copy(this.baseEmissive);
+      }
+      return;
+    }
     if (this.emerge > 0) {
       // S'arrache du sol: montée rapide qui ralentit en fin de course, en tournoyant
       this.emerge -= dt;
@@ -362,6 +383,8 @@ export class EnemyManager {
   /** Appelé quand une vague démarre (bannière d'annonce) */
   /** Appelé au début de chaque vague, avec son type et son numéro */
   onWaveStart: (wave: WaveEntry, index: number) => void = () => {};
+  /** Appelé au début d'une vague de boss, avec le numéro du boss (1, 2…) et celui de la vague */
+  onBossWave: (boss: number, index: number) => void = () => {};
   /** Appelé à chaque changement de phase (montée, déferlante, accalmie), avec le numéro de vague */
   onPhase: (phase: WavePhase, index: number) => void = () => {};
   private phaseNow: WavePhase = 'lull';
@@ -394,7 +417,7 @@ export class EnemyManager {
 
     // Répulsion par impulsions, avec une gerbe d'étincelles au point de contact (limitée par image)
     let sparks = 0;
-    this.separation.apply(this.list, CFG.enemyMotion, dt, (x, y, z) => {
+    this.separation.apply(this.list.filter((e) => !e.controlled), CFG.enemyMotion, dt, (x, y, z) => {
       if (sparks++ < 6) game.particles.burst(x, y, z, KICK_COLOR, 6, 500, 50, 0.25);
     });
 
@@ -402,6 +425,7 @@ export class EnemyManager {
       if (!enemy.alive) continue;
       enemy.update(dt, game);
       if (!enemy.alive) continue; // un Bomber vient d'exploser
+      if (enemy.controlled) continue; // les contacts avec un boss sont gérés par le boss
       // Contact avec le tapis: dégâts, et l'ennemi disparaît sans laisser d'XP (un Bomber explose)
       const d = Math.hypot(game.player.x - enemy.x, game.player.y - enemy.y, game.player.z - enemy.z);
       if (d < enemy.hitRadius + game.player.radius) {
@@ -433,9 +457,16 @@ export class EnemyManager {
     }
     if (this.inLull) return;
 
-    // Une vague = un seul type de rocher
-    const { entry, density } = waveAt(this.schedule, moment.index);
+    // Une vague = un seul type de rocher, ou un boss (pas d'autres apparitions pendant sa vague)
+    const { entry, density, boss } = waveAt(this.schedule, moment.index, CFG.boss.every);
     const surging = moment.phase === 'surge';
+    if (boss > 0) {
+      if (moment.index !== this.announcedWave) {
+        this.announcedWave = moment.index;
+        this.onBossWave(boss, moment.index);
+      }
+      return;
+    }
     if (moment.index !== this.announcedWave) {
       this.announcedWave = moment.index;
       this.onWaveStart(entry, moment.index);
@@ -491,6 +522,25 @@ export class EnemyManager {
     return enemy;
   }
 
+  /** Fait apparaître un rocher en l'air, sans arrachement (segment de ver qui retombe en Motte). Hors plafond. */
+  spawnLoose(type: EnemyType, scaling: Scaling, x: number, y: number, z: number): Enemy {
+    const enemy = new Enemy(type, scaling, x, y, z);
+    this.list.push(enemy);
+    this.group.add(enemy.mesh);
+    return enemy;
+  }
+
+  /** Ajoute une partie de boss (hors plafond d'ennemis, sans arrachement: le boss gère son apparition) */
+  addControlled(type: EnemyType, scaling: Scaling, x: number, y: number, z: number, hp: number): Enemy {
+    const enemy = new Enemy(type, scaling, x, y, z);
+    enemy.controlled = true;
+    enemy.hp = hp;
+    (enemy as { maxHp: number }).maxHp = hp;
+    this.list.push(enemy);
+    this.group.add(enemy.mesh);
+    return enemy;
+  }
+
   /** Position d'apparition: le plus souvent dans l'arc devant le joueur, à une hauteur tirée au hasard au-dessus du sol */
   spawnLocation(type: EnemyType, game: Game): [number, number, number] {
     const s = CFG.spawner;
@@ -514,7 +564,7 @@ export class EnemyManager {
     const p = game.player;
     const limit = CFG.spawner.despawnDistance;
     for (const enemy of this.list) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || enemy.controlled) continue;
       if (Math.hypot(enemy.x - p.x, enemy.y - p.y) > limit) {
         const [x, y, z] = this.spawnLocation(enemy.type, game);
         enemy.respawn(x, y, z);
