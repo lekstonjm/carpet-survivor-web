@@ -101,22 +101,22 @@ Calendrier: **une vague toutes les 80 s**, à partir de 5 s, chacune en trois te
 3. **Accalmie** (20 s): bannière « Accalmie : la terre reprend son souffle », aucune nouvelle apparition: le temps
    de nettoyer et de ramasser les bulles. Les points d'acupuncture, eux, continuent de se défendre.
 
-Chacune des cinq premières vagues introduit un nouveau rocher au début de sa montée, du plus simple au plus dur;
-ensuite les vagues continuent avec tous les rochers (bannière « Vague N »).
+**Chaque vague ne contient qu'un seul type de rocher**, annoncé par la bannière « Vague N : *rocher* », dans l'ordre
+de difficulté. Puis la rotation recommence, **35 % plus dense** à chaque tour complet (en plus de la colère qui
+monte et des déferlantes qui durcissent). Les rochers d'une vague encore en vie restent quand la suivante arrive.
 
-| Vague | Dès | Nouveau rocher | Cadence de base | Plafond |
+| Vague | Dès | Rocher | Cadence à pleine pression | Plafond (doublé en déferlante) |
 |---|---|---|---|---|
-| 1 | 5 s | Mottes | 1 toutes les 1,5 s | — |
-| 2 | 85 s | Granit | 1 toutes les 7 s | 3 en vie |
-| 3 | 165 s | Magnétite (par paire) | 1 paire toutes les 10 s | 6 en vie |
-| 4 | 245 s | Magma | 1 toutes les 5 s | 4 en vie |
-| 5 | 325 s | Silex | 1 toutes les 3 s | — |
-| 6 | 405 s | Mottes (nuée) | 3 toutes les 4 s | — |
+| 1, 6, 11… | 5 s, 405 s… | Mottes | 1 toutes les 1,2 s | — |
+| 2, 7… | 85 s | Granit | 1 toutes les 3 s | 8 en vie |
+| 3, 8… | 165 s | Magnétite (par paire) | 1 paire toutes les 5 s | 10 en vie |
+| 4, 9… | 245 s | Magma | 1 toutes les 2 s | 8 en vie |
+| 5, 10… | 325 s | Silex | 1 toutes les 1,4 s | — |
 
-La cadence de base est divisée par la pression du moment (montée ou déferlante).
-- **Vagues marquées**: une vague qui démarre lâche d'un coup 3 groupes. Chaque vague plus récente déjà lancée
-  allonge de 60 % l'intervalle des plus anciennes: les anciens ennemis se raréfient quand les nouveaux arrivent
-  (les Mottes du début passent de 1,5 s à 6 s une fois les 5 autres vagues lancées).
+La cadence est divisée par la pression du moment (montée ou déferlante) et par la densité du tour. Les points
+d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau du joueur.
+
+- **Vagues marquées**: chaque vague démarre par une salve de 3 groupes d'un coup.
 - **Colère** (difficulté) par minute de jeu: PV +60 % (sauf les Mottes et les Silex, dont les PV restent à 1: une balle
   les tue toujours), dégâts +30 %, vitesse +5 %, XP +25 %.
 - Plafond global: 60 ennemis. Chaque ennemi apparaît à une hauteur tirée au hasard au-dessus du sol.

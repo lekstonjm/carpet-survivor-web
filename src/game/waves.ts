@@ -24,15 +24,13 @@ export interface EnemyType {
   electric?: boolean;
 }
 
+/** Un type de vague: un seul type de rocher, sa cadence et son plafond */
 export interface WaveEntry {
-  /** Secondes depuis le début de la partie */
-  start: number;
-  /** 0 = jusqu'à la fin de la partie */
-  end: number;
   type: EnemyType;
+  /** Secondes entre deux groupes, à pleine pression (divisée par la pression du moment) */
   interval: number;
   perInterval: number;
-  /** Plafond d'ennemis de ce type en vie (0 = illimité) */
+  /** Plafond de rochers de ce type en vie (0 = illimité), doublé pendant une déferlante */
   maxAlive: number;
   /** Les ennemis apparaissent par deux, côte à côte, et restent groupés */
   pairs?: boolean;
@@ -53,6 +51,8 @@ export interface Pacing {
   surgeBase: number;
   surgeGrowth: number;
   surgeMax: number;
+  /** À chaque tour complet de la rotation, les vagues sont plus denses de cette fraction */
+  cycleGrowth: number;
 }
 
 export type WavePhase = 'build' | 'surge' | 'lull';
@@ -75,7 +75,8 @@ export interface Scaling {
 }
 
 export interface Schedule {
-  waves: WaveEntry[];
+  /** Une vague = un seul type de rocher, dans cet ordre, en boucle */
+  rotation: WaveEntry[];
   /** Rythme des vagues: montée, déferlante, accalmie */
   pacing: Pacing;
   hpPerMinute: number;
@@ -106,24 +107,20 @@ export const ARC: EnemyType = {
 };
 
 /**
- * Calendrier: une vague toutes les 80 s (45 s de montée, 15 s de déferlante, 20 s d'accalmie). Chacune des cinq
- * premières introduit un nouveau rocher, du plus simple au plus dur (Mottes, Granit, Magnétite, Magma, Silex),
- * la sixième une nuée de Mottes; ensuite les vagues continuent avec tous les rochers, de plus en plus violentes.
+ * Calendrier: une vague toutes les 80 s (45 s de montée, 15 s de déferlante, 20 s d'accalmie), chacune d'un seul
+ * type de rocher, du plus simple au plus dur: Mottes, Granit, Magnétite, Magma, Silex. Puis la rotation recommence,
+ * plus dense à chaque tour.
  */
-const WAVE_PERIOD = 80;
-const waveStart = (i: number): number => 5 + i * WAVE_PERIOD;
-
 export const DEFAULT_SCHEDULE: Schedule = {
-  waves: [
-    { start: waveStart(0), end: 0, type: GRUNT, interval: 1.5, perInterval: 1, maxAlive: 0 },
-    { start: waveStart(1), end: 0, type: TANK, interval: 7, perInterval: 1, maxAlive: 3 },
-    { start: waveStart(2), end: 0, type: ARC, interval: 10, perInterval: 1, maxAlive: 6, pairs: true },
-    { start: waveStart(3), end: 0, type: BOMBER, interval: 5, perInterval: 1, maxAlive: 4 },
-    { start: waveStart(4), end: 0, type: FAST, interval: 3, perInterval: 1, maxAlive: 0 },
-    { start: waveStart(5), end: 0, type: GRUNT, interval: 4, perInterval: 3, maxAlive: 0 },
+  rotation: [
+    { type: GRUNT, interval: 1.2, perInterval: 1, maxAlive: 0 },
+    { type: TANK, interval: 3, perInterval: 1, maxAlive: 8 },
+    { type: ARC, interval: 5, perInterval: 1, maxAlive: 10, pairs: true },
+    { type: BOMBER, interval: 2, perInterval: 1, maxAlive: 8 },
+    { type: FAST, interval: 1.4, perInterval: 1, maxAlive: 0 },
   ],
   pacing: {
-    firstWave: waveStart(0),
+    firstWave: 5,
     build: 45,
     surge: 15,
     lull: 20,
@@ -131,12 +128,27 @@ export const DEFAULT_SCHEDULE: Schedule = {
     surgeBase: 2.6,
     surgeGrowth: 0.25,
     surgeMax: 4,
+    cycleGrowth: 0.35,
   },
   hpPerMinute: 0.6,
   damagePerMinute: 0.3,
   speedPerMinute: 0.05,
   xpPerMinute: 0.25,
 };
+
+/** La vague numéro `index`: son type (rotation) et sa densité (plus forte à chaque tour). Fonction pure, testée. */
+export function waveAt(schedule: Schedule, index: number): { entry: WaveEntry; cycle: number; density: number } {
+  const n = schedule.rotation.length;
+  const i = Math.max(0, index);
+  const cycle = Math.floor(i / n);
+  return { entry: schedule.rotation[i % n], cycle, density: 1 + schedule.pacing.cycleGrowth * cycle };
+}
+
+/** Début de la vague numéro `index`, en secondes */
+export function waveStartTime(schedule: Schedule, index: number): number {
+  const p = schedule.pacing;
+  return p.firstWave + index * (p.build + p.surge + p.lull);
+}
 
 /** Où en est-on du rythme des vagues à l'instant `seconds` (fonction pure, testée) */
 export function wavePhase(schedule: Schedule, seconds: number): WaveMoment {
@@ -173,6 +185,3 @@ export function getScaling(schedule: Schedule, seconds: number): Scaling {
   };
 }
 
-export function isWaveActive(wave: WaveEntry, seconds: number): boolean {
-  return seconds >= wave.start && (wave.end <= 0 || seconds < wave.end);
-}

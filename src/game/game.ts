@@ -80,7 +80,7 @@ export class Game {
     this.terrain.onChunkLoaded = (cx, cy) => this.shrines.onChunkLoaded(cx, cy);
     this.terrain.onChunkUnloaded = (cx, cy) => this.shrines.onChunkUnloaded(cx, cy);
 
-    this.enemies.onWaveStart = (wave) => this.hud.banner(`La terre se soulève : ${wave.type.name}`);
+    this.enemies.onWaveStart = (wave, index) => this.hud.banner(`Vague ${index + 1} : ${wave.type.name}`, 3);
     // Terre en colère: chaque rocher s'arrache du sol, laissant un trou et une gerbe de poussière
     this.enemies.onEmerge = (x, y, scale) => {
       if (!this.terrain.voxel) return null;
@@ -92,13 +92,10 @@ export class Game {
       this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
-    this.enemies.onPhase = (phase, index) => {
+    this.enemies.onPhase = (phase) => {
       if (phase === 'surge') this.hud.banner('La terre se déchaîne !', 2.5);
       else if (phase === 'lull') this.hud.banner('Accalmie : la terre reprend son souffle', 2.5);
-      // Début d'une vague sans nouveau rocher (après les cinq premières): on annonce son numéro
-      else if (!this.enemies.scheduleData.waves.some((w) => Math.abs(w.start - this.runTime) < 0.5)) {
-        this.hud.banner(`Vague ${index + 1}`, 2);
-      }
+      // Le début de vague (montée) est annoncé par onWaveStart, avec son rocher
     };
 
     const scene = gr.scene;
