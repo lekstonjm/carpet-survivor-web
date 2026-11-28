@@ -46,7 +46,8 @@ export class Worm {
   private readonly path: Point[] = [];
   private timer: number;
   private gatherTick = 0;
-  private readonly origin: Point;
+  /** Point de rassemblement (où le ver surgit) */
+  readonly origin: Point;
   private dir: Point = { x: 0, y: 0, z: 1 };
   private readonly speed: number;
   private contactCooldown = 0;
@@ -251,6 +252,7 @@ export class Worm {
   }
 
   private hurtOnContact(dt: number, game: Game): void {
+    if (game.cutscene) return; // pendant la cinématique, le tapis est hors jeu
     this.contactCooldown -= dt;
     if (this.contactCooldown > 0) return;
     const p = game.player;

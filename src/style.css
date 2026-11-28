@@ -285,3 +285,16 @@ button.hand { margin: 0 0 12px; font-size: 15px; }
 .debug-row button.on { background: rgba(255, 210, 122, 0.25); }
 
 .debug-info { font-size: 12px; opacity: 0.85; margin: 0 0 6px; }
+
+/* Cinématique d'apparition d'un boss: bandes noires, interface estompée */
+#hud::before, #hud::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 5;
+  transition: height 0.6s ease; pointer-events: none;
+}
+#hud::before { top: 0; }
+#hud::after { bottom: 0; }
+body.cinematic #hud::before, body.cinematic #hud::after { height: 11vh; }
+#hp, #bottom, #compass, #difficulty, #time { transition: opacity 0.4s; }
+body.cinematic #hp, body.cinematic #bottom, body.cinematic #compass, body.cinematic #difficulty,
+body.cinematic #time { opacity: 0; }
+body.cinematic #banner { position: relative; z-index: 6; }

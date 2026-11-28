@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { findArcPairs } from '../src/game/arcs';
+import { CUT_MOVE, cinematicPose, cutsceneWeight } from '../src/game/cutscene';
 import { BIOMES } from '../src/game/biomes';
 import { impactTrauma } from '../src/game/feedback';
 import { pointAlongPath } from '../src/game/worm';
@@ -378,6 +379,25 @@ describe('retours', () => {
     expect(impactTrauma(0.6, 2000, 2800)).toBeLessThan(impactTrauma(0.6, 1000, 2800));
     expect(impactTrauma(0.6, 2800, 2800)).toBe(0);
     expect(impactTrauma(0.6, 9000, 2800)).toBe(0);
+  });
+});
+
+describe('cinématique de boss', () => {
+  it('cadre le boss depuis le côté du tapis, en retrait et en hauteur', () => {
+    const { pos, target } = cinematicPose({ x: 0, y: 0, z: 100 }, { x: 5000, y: 0, z: 900 });
+    expect(pos.x).toBeGreaterThan(0); // du côté du tapis
+    expect(pos.x).toBeLessThan(5000); // entre le boss et le tapis
+    expect(pos.z).toBeGreaterThan(100); // en hauteur
+    expect(target.x).toBe(0); // regarde le boss
+  });
+
+  it('glisse doucement vers le cadrage puis en revient', () => {
+    expect(cutsceneWeight('in', 0)).toBe(0);
+    expect(cutsceneWeight('in', CUT_MOVE / 2)).toBeCloseTo(0.5, 6);
+    expect(cutsceneWeight('in', CUT_MOVE)).toBe(1);
+    expect(cutsceneWeight('hold', 3)).toBe(1);
+    expect(cutsceneWeight('out', 0)).toBe(1);
+    expect(cutsceneWeight('out', CUT_MOVE)).toBe(0);
   });
 });
 
