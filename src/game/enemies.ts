@@ -5,7 +5,7 @@ import { hdrBoost } from '../render/hdr';
 import { SeparationGrid, type Body } from './separation';
 import type { Game } from './game';
 import {
-  DEFAULT_SCHEDULE, getScaling, isWaveActive, wavePhase,
+  DEFAULT_SCHEDULE, getScaling, waveAt, wavePhase,
   type EnemyType, type Scaling, type Schedule, type WaveEntry, type WavePhase,
 } from './waves';
 
@@ -346,32 +346,21 @@ export class Enemy implements Body {
   }
 }
 
-/**
- * Intervalle effectif d'une vague: chaque vague plus récente déjà lancée le rallonge, pour que les anciens ennemis
- * se raréfient quand de nouveaux arrivent (fonction pure, testée).
- */
-export function waveInterval(wave: WaveEntry, waves: readonly WaveEntry[], now: number): number {
-  let newer = 0;
-  for (const w of waves) if (w.start > wave.start && isWaveActive(w, now)) newer++;
-  return Math.max(wave.interval, 0.05) * (1 + CFG.waves.fadePerNewWave * newer);
-}
-
-interface WaveState {
-  nextSpawn: number;
-  announced: boolean;
-}
 
 /** Calendrier de vagues chronométrées, apparition devant le joueur et recyclage des ennemis distancés */
 export class EnemyManager {
   readonly group = new THREE.Group();
   list: Enemy[] = [];
   private schedule: Schedule = DEFAULT_SCHEDULE;
-  private waveStates: WaveState[] = [];
+  /** Prochaine apparition de la vague en cours, et dernière vague annoncée */
+  private nextSpawn = -1;
+  private announcedWave = -1;
   private recycleTimer = 0;
   private readonly separation = new SeparationGrid();
 
   /** Appelé quand une vague démarre (bannière d'annonce) */
-  onWaveStart: (wave: WaveEntry) => void = () => {};
+  /** Appelé au début de chaque vague, avec son type et son numéro */
+  onWaveStart: (wave: WaveEntry, index: number) => void = () => {};
   /** Appelé à chaque changement de phase (montée, déferlante, accalmie), avec le numéro de vague */
   onPhase: (phase: WavePhase, index: number) => void = () => {};
   private phaseNow: WavePhase = 'lull';
@@ -427,11 +416,6 @@ export class EnemyManager {
   }
 
   private updateWaves(game: Game): void {
-    const waves = this.schedule.waves;
-    if (this.waveStates.length !== waves.length) {
-      this.waveStates = waves.map(() => ({ nextSpawn: -1, announced: false }));
-    }
-
     const now = game.runTime;
     const scaling = getScaling(this.schedule, now);
 
@@ -443,35 +427,28 @@ export class EnemyManager {
     this.inLull = moment.phase === 'lull';
     if (changed && moment.index >= 0) {
       this.onPhase(moment.phase, moment.index);
-      // La déferlante démarre d'un coup: chaque vague active lâche un groupe tout de suite
-      if (moment.phase === 'surge') for (const st of this.waveStates) if (st.nextSpawn > now) st.nextSpawn = now;
+      // La déferlante démarre d'un coup
+      if (moment.phase === 'surge') this.nextSpawn = now;
     }
     if (this.inLull) return;
-    const surging = moment.phase === 'surge';
 
-    waves.forEach((wave, i) => {
-      const state = this.waveStates[i];
-      if (!isWaveActive(wave, now)) {
-        state.nextSpawn = -1;
-        return;
+    // Une vague = un seul type de rocher
+    const { entry, density } = waveAt(this.schedule, moment.index);
+    const surging = moment.phase === 'surge';
+    if (moment.index !== this.announcedWave) {
+      this.announcedWave = moment.index;
+      this.onWaveStart(entry, moment.index);
+      // Vague marquée: une salve d'ouverture
+      for (let g = 0; g < CFG.waves.openingBurst; g++) {
+        for (let k = 0; k < entry.perInterval; k++) this.spawn(entry, scaling, game);
       }
-      // Une vague qui vient de démarrer produit son premier groupe tout de suite
-      if (state.nextSpawn < 0) {
-        state.nextSpawn = now;
-        if (!state.announced) {
-          state.announced = true;
-          this.onWaveStart(wave);
-          // Vague marquée: une salve d'ouverture en plus du premier groupe
-          for (let g = 1; g < CFG.waves.openingBurst; g++) {
-            for (let k = 0; k < wave.perInterval; k++) this.spawn(wave, scaling, game);
-          }
-        }
-      }
-      if (now >= state.nextSpawn) {
-        for (let k = 0; k < wave.perInterval; k++) this.spawn(wave, scaling, game, surging);
-        state.nextSpawn = now + waveInterval(wave, waves, now) / Math.max(0.05, moment.intensity);
-      }
-    });
+      this.nextSpawn = now + entry.interval / Math.max(0.05, moment.intensity * density);
+      return;
+    }
+    if (now >= this.nextSpawn) {
+      for (let k = 0; k < entry.perInterval; k++) this.spawn(entry, scaling, game, surging);
+      this.nextSpawn = now + entry.interval / Math.max(0.05, moment.intensity * density);
+    }
   }
 
   private spawn(wave: WaveEntry, scaling: Scaling, game: Game, surging = false): void {
@@ -563,7 +540,8 @@ export class EnemyManager {
       enemy.dispose();
     }
     this.list = [];
-    this.waveStates = [];
+    this.nextSpawn = -1;
+    this.announcedWave = -1;
     this.recycleTimer = 0;
     this.inLull = false;
     this.phaseNow = 'lull';

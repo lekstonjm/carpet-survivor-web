@@ -119,7 +119,6 @@ export const CFG = {
 
   waves: {
     openingBurst: 3, // groupes lâchés d'un coup quand une vague démarre
-    fadePerNewWave: 0.6, // chaque vague plus récente déjà lancée allonge l'intervalle des anciennes de 60 %
   },
 
   bomber: {
