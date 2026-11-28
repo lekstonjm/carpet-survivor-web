@@ -265,8 +265,11 @@ export class Game {
     this.kills += 1;
     // Un Granit qui tombe: petit arrêt sur image et secousse
     if (enemy.type.id === 'tank' && dropXp) {
-      this.feedback.freeze(0.045);
-      this.feedback.impact(0.3, this.distanceToPlayer(enemy.x, enemy.y, enemy.z), 3000);
+      // C'est ta victoire: secousse franche quelle que soit la distance, et vrai arrêt sur image
+      this.feedback.freeze(0.1);
+      this.feedback.shake(0.4);
+      this.feedback.vibrate(60);
+      this.particles.burst(enemy.x, enemy.y, enemy.z, enemy.color, 30, 1300, 140, 0.7, 8);
     }
 
     const size = enemy.type.scale;
@@ -300,8 +303,8 @@ export class Game {
     this.particles.burst(enemy.x, enemy.y, enemy.z, color, 40, 1400, 140, 0.7, 8);
     this.particles.ring(enemy.x, enemy.y, enemy.z, color, 48, b.radius * 2.9, 120, 0.45);
     const blastDistance = this.distanceToPlayer(enemy.x, enemy.y, enemy.z);
-    this.feedback.impact(0.55, blastDistance, 2800);
-    if (blastDistance < 1500) this.feedback.vibrate(45);
+    this.feedback.impact(0.7, blastDistance, 3500);
+    if (blastDistance < 2000) this.feedback.vibrate(90);
 
     // L'onde de choc creuse le sol sous l'explosion: grand cratère au ras du sol, rien si elle a lieu trop haut
     const ground = this.terrain.heightAt(enemy.x, enemy.y);
@@ -412,9 +415,9 @@ export class Game {
       const start = Number.isFinite(this.terrain.seaLevel) ? this.terrain.seaLevel : CFG.biome.seaStart;
       this.biomeChange = { to: this.biomeIndex + 1, t: -CFG.biome.delay / CFG.biome.transition, fromSea: start };
     }
-    this.feedback.freeze(0.14);
-    this.feedback.shake(0.85);
-    this.feedback.vibrate(160);
+    this.feedback.freeze(0.25);
+    this.feedback.shake(1);
+    this.feedback.vibrate(300);
     this.angerLevel = calmAnger(this.angerLevel, CFG.boss.calm);
     this.hud.banner('Le ver s\'effondre !', 3);
     this.hud.message(`La terre s'apaise : la colère retombe à x${this.angerLevel.toFixed(1)}`, 4);
@@ -430,9 +433,9 @@ export class Game {
     if (this.cheats.invincible) return;
     this.hud.flashHit();
     // Plus le coup est fort, plus ça secoue; les gros coups figent un instant
-    this.feedback.shake(Math.min(0.6, Math.max(0.15, amount / 50)));
-    this.feedback.vibrate(amount >= 25 ? 70 : 30);
-    if (amount >= 25) this.feedback.freeze(0.05);
+    this.feedback.shake(Math.min(0.7, Math.max(0.25, amount / 40)));
+    this.feedback.vibrate(amount >= 20 ? 140 : 70);
+    if (amount >= 20) this.feedback.freeze(0.08);
     if (this.player.takeDamage(amount)) this.gameOver();
   }
 

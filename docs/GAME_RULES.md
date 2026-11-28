@@ -165,15 +165,16 @@ d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau 
 
 ## Retours (chocs)
 
-- **Tremblement de caméra**: chaque choc ajoute une secousse qui s'estompe vite; un choc lointain secoue moins
-  (au carré de la distance relative), plus du tout au-delà de son rayon. Atténué à 35 % si l'appareil demande moins
-  d'animations (réglage « réduire les animations »).
-- **Arrêt sur image** (le jeu se fige un instant, la caméra continue de trembler): coup reçu d'au moins 25 PV
-  (0,05 s), Granit abattu (0,045 s), effondrement du ver (0,14 s).
-- **Vibration du téléphone** (si l'appareil le permet): coups reçus, explosions proches, surgissement et plongées
-  du ver, aiguille plantée, effondrement du ver.
-- Sources: coups reçus (selon les dégâts), explosions de Magma, Granit abattu, rassemblement du ver (grondement qui
-  monte), surgissement, plongées et resurgissements du ver, effondrement du ver, aiguille qui se plante.
+- **Tremblement de caméra**: chaque choc ajoute une secousse qui s'estompe vite (jusqu'à 150 de décalage et un léger
+  roulis à pleine force). Un choc lointain secoue moins, plus du tout au-delà de son rayon. Atténué à 35 % si
+  l'appareil demande moins d'animations (réglage « réduire les animations »).
+- **Arrêt sur image** (le jeu se fige, la caméra continue de trembler): Granit abattu (0,1 s), coup reçu d'au moins
+  20 PV (0,08 s), effondrement du ver (0,25 s).
+- **Vibration du téléphone** (Android; les navigateurs d'iPhone ne la permettent pas): coups reçus (70 ms, 140 ms
+  si au moins 20 PV), Granit abattu (60 ms), explosion de Magma à moins de 2000 (90 ms), aiguille plantée (100 ms),
+  plongée et resurgissement du ver à moins de 2500 (90 et 150 ms), surgissement du ver (220 ms), effondrement (300 ms).
+- Le menu de debug indique si la vibration est disponible et si les secousses sont atténuées, et permet de tester
+  les deux.
 
 ## Interface
 

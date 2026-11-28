@@ -2,10 +2,10 @@ import { BIOMES, CHAPTERS } from '../game/biomes';
 import type { Game } from '../game/game';
 
 /**
- * Menu de debug (?debug dans l'adresse): sauter au début ou au boss d'un chapitre, vie infinie, tir létal,
+ * Menu de debug (?debug dans l'adresse, ou 5 touches sur le titre de l'écran d'accueil): sauter au début ou au boss d'un chapitre, vie infinie, tir létal,
  * barre d'XP pleine. Le jeu est en pause tant que le menu est ouvert.
  */
-export function setupDebugMenu(game: Game): void {
+export function setupDebugMenu(game: Game): { setVisible: (visible: boolean) => void } {
   const button = document.createElement('button');
   button.id = 'btn-debug';
   button.textContent = 'Debug';
@@ -73,7 +73,19 @@ export function setupDebugMenu(game: Game): void {
       toggle('Tir létal', () => game.cheats.lethal, (v) => { game.cheats.lethal = v; }),
       action('Barre pleine', () => { game.debugFillXp(); close(); }, game.state === 'ready'),
     );
-    panel.append(cheats, action('Fermer', close));
+    // Diagnostic des retours: vibration disponible? secousses réduites par l'appareil?
+    const fb = game.feedback;
+    const info = document.createElement('p');
+    info.className = 'debug-info';
+    info.textContent = `Vibration : ${fb.canVibrate ? 'disponible' : 'non prise en charge par cet appareil'}`
+      + ` · Secousses : ${fb.reducedMotion ? 'atténuées (réglage « réduire les animations »)' : 'normales'}`;
+    const tests = document.createElement('div');
+    tests.className = 'debug-row';
+    tests.append(
+      action('Tester la vibration', () => fb.vibrate(400), !fb.canVibrate),
+      action('Tester la secousse', () => { close(); fb.shake(1); fb.freeze(0.25); }),
+    );
+    panel.append(cheats, info, tests, action('Fermer', close));
   };
 
   button.addEventListener('click', () => {
@@ -81,4 +93,11 @@ export function setupDebugMenu(game: Game): void {
     overlay.classList.remove('hidden');
     game.setPaused(true);
   });
+
+  return {
+    setVisible: (visible: boolean) => {
+      button.style.display = visible ? '' : 'none';
+      if (!visible) close();
+    },
+  };
 }

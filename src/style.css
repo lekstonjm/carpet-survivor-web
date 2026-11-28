@@ -268,7 +268,8 @@ button.hand { margin: 0 0 12px; font-size: 15px; }
   #choice-skip { margin-top: 6px; padding: 6px; font-size: 14px; }
 }
 
-/* Menu de debug (?debug) */
+/* Menu de debug (?debug, ou 5 touches sur le titre) */
+#overlay-start h1 { -webkit-tap-highlight-color: transparent; user-select: none; }
 #btn-debug {
   position: fixed; z-index: 20; right: calc(10px + var(--safe-right)); top: calc(42px + var(--safe-top));
   padding: 6px 10px; font-size: 12px; background: rgba(0, 0, 0, 0.55); color: #ffd27a; border: 1px solid #ffd27a;
@@ -276,8 +277,11 @@ button.hand { margin: 0 0 12px; font-size: 15px; }
 #overlay-debug { z-index: 30; }
 .panel.debug { width: min(94vw, 640px); padding: 12px 16px 14px; }
 .panel.debug h2 { font-size: 20px; margin: 0 0 8px; }
-.debug-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.debug-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; }
 .debug-row > span { flex: 1 1 130px; font-weight: 700; color: var(--gold); }
-.debug-row button { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; }
+.debug-row button { width: auto; margin: 0; padding: 4px 9px; font-size: 12.5px; }
+.panel.debug > button { padding: 6px; margin-top: 4px; font-size: 14px; }
 .debug-row button:disabled { opacity: 0.35; }
 .debug-row button.on { background: rgba(255, 210, 122, 0.25); }
+
+.debug-info { font-size: 12px; opacity: 0.85; margin: 0 0 6px; }

@@ -10,8 +10,8 @@ export function impactTrauma(strength: number, distance: number, radius: number)
   return strength * k * k;
 }
 
-const MAX_OFFSET = 70; // uu, à trauma 1
-const MAX_ROLL = 0.035; // radians, à trauma 1
+const MAX_OFFSET = 150; // uu, à trauma 1
+const MAX_ROLL = 0.06; // radians, à trauma 1
 const DECAY = 1.6; // trauma perdu par seconde
 const VIBRATE_GAP = 90; // ms minimum entre deux vibrations
 
@@ -67,11 +67,22 @@ export class Feedback {
   update(dt: number): [number, number, number] {
     this.time += dt;
     this.trauma = Math.max(0, this.trauma - DECAY * dt);
-    const t = this.trauma * this.trauma * this.scale;
+    // Puissance 1,5: les petits chocs restent perceptibles, les gros dominent
+    const t = this.trauma ** 1.5 * this.scale;
     if (t <= 0) return [0, 0, 0];
     // Bruit lisse: sommes de sinus à fréquences sans rapport simple
     const n = (a: number, b: number): number => Math.sin(this.time * a) * 0.6 + Math.sin(this.time * b + 1.3) * 0.4;
     return [MAX_OFFSET * t * n(47, 71), MAX_OFFSET * t * n(53, 37), MAX_ROLL * t * n(29, 61)];
+  }
+
+  /** La vibration est-elle disponible sur cet appareil? (absente sur iPhone) */
+  get canVibrate(): boolean {
+    return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  }
+
+  /** Atténuation des secousses demandée par l'appareil (réglage « réduire les animations ») */
+  get reducedMotion(): boolean {
+    return this.scale < 1;
   }
 
   reset(): void {

@@ -116,8 +116,8 @@ export class Worm {
     game.terrain.crater(o.x, o.y, 4, 3, (bx, by, top, c) => game.debris.throwBlock(bx, by, top, o.x, o.y, c));
     game.particles.burst(o.x, o.y, o.z + 100, DUST, 40, 1400, 160, 1.0, 1.2);
     game.particles.burst(o.x, o.y, o.z + 100, COLOR, 30, 1100, 120, 0.8, 6);
-    game.feedback.impact(0.75, game.distanceToPlayer(o.x, o.y, o.z), 7000);
-    game.feedback.vibrate(120);
+    game.feedback.impact(0.9, game.distanceToPlayer(o.x, o.y, o.z), 8000);
+    game.feedback.vibrate(220);
     const b = CFG.boss;
     const scaling = getScaling(game.enemies.scheduleData, game.angerLevel);
     const startZ = game.terrain.heightAt(o.x, o.y) - 250;
@@ -216,8 +216,8 @@ export class Worm {
       game.particles.burst(x, y, groundAfter + 60, DUST, 26, 1100, 130, 0.8, 1.2);
       // Le sol tremble quand il plonge ou ressurgit
       const d = game.distanceToPlayer(x, y, groundAfter);
-      game.feedback.impact(isAbove ? 0.55 : 0.35, d, 4000);
-      if (d < 2000) game.feedback.vibrate(isAbove ? 90 : 50);
+      game.feedback.impact(isAbove ? 0.7 : 0.45, d, 5000);
+      if (d < 2500) game.feedback.vibrate(isAbove ? 150 : 90);
       if (!isAbove && this.state === 'diving') {
         this.state = 'under';
         this.timer = b.underTime;

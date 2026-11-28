@@ -73,11 +73,45 @@ function loop(now: number): void {
 }
 requestAnimationFrame(loop);
 
-// Crochets de test et de debug, activés par ?debug
-if (new URLSearchParams(location.search).has('debug')) {
-  (window as unknown as { __game: Game }).__game = game;
-  setupDebugMenu(game);
+// Crochets de test et de debug: activés par ?debug, ou dans l'application installée (qui démarre toujours sans
+// paramètre) en touchant 5 fois de suite le titre de l'écran d'accueil. Ce réglage est mémorisé; le même geste l'enlève.
+const DEBUG_KEY = 'carpet-survivor-debug';
+function debugRemembered(): boolean {
+  try {
+    return localStorage.getItem(DEBUG_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
+let debugMenu: { setVisible: (v: boolean) => void } | null = null;
+function enableDebug(): void {
+  (window as unknown as { __game: Game }).__game = game;
+  if (!debugMenu) debugMenu = setupDebugMenu(game);
+  debugMenu.setVisible(true);
+}
+if (new URLSearchParams(location.search).has('debug') || debugRemembered()) enableDebug();
+
+const title = document.querySelector('#overlay-start h1');
+let taps: number[] = [];
+title?.addEventListener('click', () => {
+  const now = performance.now();
+  taps = [...taps.filter((t) => now - t < 2500), now];
+  if (taps.length < 5) return;
+  taps = [];
+  const on = !debugRemembered();
+  try {
+    localStorage.setItem(DEBUG_KEY, on ? '1' : '0');
+  } catch {
+    // stockage indisponible: le menu vaut pour cette session
+  }
+  if (on) enableDebug();
+  else debugMenu?.setVisible(false);
+  // Confirmation visible sur l'écran d'accueil: le titre l'annonce un instant
+  if (title) {
+    title.textContent = on ? 'Debug activé' : 'Debug désactivé';
+    setTimeout(() => { title.textContent = 'Carpet Survivor'; }, 1500);
+  }
+});
 
 // PWA: le service worker rend le jeu installable et jouable hors ligne (production uniquement)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
