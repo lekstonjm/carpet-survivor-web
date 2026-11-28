@@ -9,6 +9,7 @@ import type { Input } from '../ui/input';
 import { EnemyManager, type Enemy } from './enemies';
 import { blastCraterRadius } from '../terrain/voxel';
 import { Arcs } from './arcs';
+import { Feedback } from './feedback';
 import { Worm } from './worm';
 import { Debris } from './debris';
 import { Orbs } from './orbs';
@@ -55,6 +56,8 @@ export class Game {
   readonly satellites = new Satellites();
   readonly arcs = new Arcs();
   readonly debris = new Debris();
+  /** Tremblements, arrêts sur image, vibrations */
+  readonly feedback = new Feedback();
   /** Boss en cours (Ver des profondeurs) */
   worm: Worm | null = null;
   readonly orbs = new Orbs();
@@ -138,6 +141,7 @@ export class Game {
     this.debris.clear();
     this.worm = null;
     this.hud.setBoss(null, 0);
+    this.feedback.reset();
 
     this.stats = new Stats();
     this.progression = new Progression();
@@ -160,7 +164,10 @@ export class Game {
   // ---------- Boucle ----------
 
   frame(dt: number): void {
-    if (this.state === 'playing') this.simulate(dt);
+    if (this.state === 'playing') {
+      const gameDt = this.feedback.gameDelta(dt);
+      if (gameDt > 0) this.simulate(gameDt);
+    }
     this.hud.tick(dt);
     this.updateCamera(dt);
     this.gr.render();
@@ -237,6 +244,11 @@ export class Game {
     if (!enemy.alive) return;
     enemy.alive = false;
     this.kills += 1;
+    // Un Granit qui tombe: petit arrêt sur image et secousse
+    if (enemy.type.id === 'tank' && dropXp) {
+      this.feedback.freeze(0.045);
+      this.feedback.impact(0.3, this.distanceToPlayer(enemy.x, enemy.y, enemy.z), 3000);
+    }
 
     const size = enemy.type.scale;
     this.particles.burst(enemy.x, enemy.y, enemy.z, enemy.color, 16, 600 * size, 90 * size, 0.55);
@@ -268,6 +280,9 @@ export class Game {
     const color: [number, number, number] = [1, 0.5, 0.1];
     this.particles.burst(enemy.x, enemy.y, enemy.z, color, 40, 1400, 140, 0.7, 8);
     this.particles.ring(enemy.x, enemy.y, enemy.z, color, 48, b.radius * 2.9, 120, 0.45);
+    const blastDistance = this.distanceToPlayer(enemy.x, enemy.y, enemy.z);
+    this.feedback.impact(0.55, blastDistance, 2800);
+    if (blastDistance < 1500) this.feedback.vibrate(45);
 
     // L'onde de choc creuse le sol sous l'explosion: grand cratère au ras du sol, rien si elle a lieu trop haut
     const ground = this.terrain.heightAt(enemy.x, enemy.y);
@@ -296,14 +311,26 @@ export class Game {
 
   /** Le ver vient de s'effondrer: la terre s'apaise nettement */
   bossDefeated(): void {
+    this.feedback.freeze(0.14);
+    this.feedback.shake(0.85);
+    this.feedback.vibrate(160);
     this.angerLevel = calmAnger(this.angerLevel, CFG.boss.calm);
     this.hud.banner('Le ver s\'effondre !', 3);
     this.hud.message(`La terre s'apaise : la colère retombe à x${this.angerLevel.toFixed(1)}`, 4);
   }
 
+  /** Distance au tapis (pour doser les secousses des chocs lointains) */
+  distanceToPlayer(x: number, y: number, z: number): number {
+    return Math.hypot(x - this.player.x, y - this.player.y, z - this.player.z);
+  }
+
   damagePlayer(amount: number): void {
     if (this.state !== 'playing') return;
     this.hud.flashHit();
+    // Plus le coup est fort, plus ça secoue; les gros coups figent un instant
+    this.feedback.shake(Math.min(0.6, Math.max(0.15, amount / 50)));
+    this.feedback.vibrate(amount >= 25 ? 70 : 30);
+    if (amount >= 25) this.feedback.freeze(0.05);
     if (this.player.takeDamage(amount)) this.gameOver();
   }
 
@@ -480,5 +507,12 @@ export class Game {
     const camera = this.gr.camera;
     camera.position.copy(this.cameraPos);
     camera.lookAt(this.cameraTarget);
+    // Tremblement des chocs, dans le repère de la caméra
+    const [sx, sy, roll] = this.feedback.update(dt);
+    if (sx !== 0 || sy !== 0) {
+      camera.translateX(sx);
+      camera.translateY(sy);
+      camera.rotateZ(roll);
+    }
   }
 }

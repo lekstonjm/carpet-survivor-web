@@ -162,6 +162,18 @@ d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau 
   0,35 s. Vitesse max, éjections comprises: 5× la vitesse de l'ennemi. Calcul sur une grille de cases de 420:
   chaque ennemi ne teste que ses voisins.
 
+## Retours (chocs)
+
+- **Tremblement de caméra**: chaque choc ajoute une secousse qui s'estompe vite; un choc lointain secoue moins
+  (au carré de la distance relative), plus du tout au-delà de son rayon. Atténué à 35 % si l'appareil demande moins
+  d'animations (réglage « réduire les animations »).
+- **Arrêt sur image** (le jeu se fige un instant, la caméra continue de trembler): coup reçu d'au moins 25 PV
+  (0,05 s), Granit abattu (0,045 s), effondrement du ver (0,14 s).
+- **Vibration du téléphone** (si l'appareil le permet): coups reçus, explosions proches, surgissement et plongées
+  du ver, aiguille plantée, effondrement du ver.
+- Sources: coups reçus (selon les dégâts), explosions de Magma, Granit abattu, rassemblement du ver (grondement qui
+  monte), surgissement, plongées et resurgissements du ver, effondrement du ver, aiguille qui se plante.
+
 ## Interface
 
 - Chrono, difficulté, barre de PV, niveau et barre d'XP, annonce de chaque nouvelle vague.

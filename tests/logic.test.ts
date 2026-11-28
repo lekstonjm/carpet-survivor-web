@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { findArcPairs } from '../src/game/arcs';
+import { impactTrauma } from '../src/game/feedback';
 import { pointAlongPath } from '../src/game/worm';
 import { orbChaseSpeed } from '../src/game/orbs';
 import { pickBehavior } from '../src/game/enemies';
@@ -366,6 +367,16 @@ describe('bulles d’XP', () => {
       t += dt;
     }
     expect(t).toBeLessThan(1);
+  });
+});
+
+describe('retours', () => {
+  it('secoue fort tout près, de moins en moins avec la distance, plus du tout au-delà du rayon', () => {
+    expect(impactTrauma(0.6, 0, 2800)).toBeCloseTo(0.6, 6);
+    expect(impactTrauma(0.6, 1400, 2800)).toBeCloseTo(0.15, 6); // à mi-rayon: un quart
+    expect(impactTrauma(0.6, 2000, 2800)).toBeLessThan(impactTrauma(0.6, 1000, 2800));
+    expect(impactTrauma(0.6, 2800, 2800)).toBe(0);
+    expect(impactTrauma(0.6, 9000, 2800)).toBe(0);
   });
 });
 
