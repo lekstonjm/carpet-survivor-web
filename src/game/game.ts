@@ -9,6 +9,8 @@ import type { Input } from '../ui/input';
 import { EnemyManager, type Enemy } from './enemies';
 import { blastCraterRadius } from '../terrain/voxel';
 import { Arcs } from './arcs';
+import { BIOMES } from './biomes';
+import { Water } from '../render/water';
 import { Feedback } from './feedback';
 import { Worm } from './worm';
 import { Debris } from './debris';
@@ -60,6 +62,11 @@ export class Game {
   readonly feedback = new Feedback();
   /** Boss en cours (Ver des profondeurs) */
   worm: Worm | null = null;
+  /** Mer (visible quand le biome en a une) */
+  readonly water = new Water();
+  /** Biome courant, et transformation en cours vers le suivant (t < 0: attente avant qu'elle commence) */
+  biomeIndex = 0;
+  private biomeChange: { to: number; t: number; fromSea: number } | null = null;
   readonly orbs = new Orbs();
   readonly shrines: Shrines;
   readonly particles: Particles;
@@ -97,7 +104,10 @@ export class Game {
       const ground = this.terrain.crater(x, y, 1 + scale, 1 + Math.round(scale), (bx, by, top, color) => {
         this.debris.throwBlock(bx, by, top, x, y, color);
       });
-      this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
+      // Sous la mer: gerbe d'écume à la surface; à terre: poussière du biome
+      const sea = this.terrain.seaLevel;
+      if (ground < sea) this.particles.burst(x, y, sea + 10, [0.85, 0.95, 1], big ? 30 : 18, big ? 1200 : 900, 110, 0.9, 1.6);
+      else this.particles.burst(x, y, ground + 20, this.terrain.biome.dust, big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
     // Vague de boss: les rochers se rassemblent en Ver des profondeurs (un seul ver à la fois)
@@ -115,7 +125,7 @@ export class Game {
     const scene = gr.scene;
     scene.add(
       this.terrain.group, this.enemies.group, this.projectiles.mesh, this.satellites.mesh, this.arcs.mesh, this.orbs.mesh,
-      this.shrines.group, this.particles.points, this.debris.mesh, this.player.object,
+      this.shrines.group, this.particles.points, this.debris.mesh, this.player.object, this.water.mesh,
     );
 
     gr.setViewDistance(quality.viewDistance);
@@ -142,6 +152,10 @@ export class Game {
     this.worm = null;
     this.hud.setBoss(null, 0);
     this.feedback.reset();
+    this.biomeIndex = 0;
+    this.biomeChange = null;
+    this.water.level = -Infinity;
+    this.gr.setPalette(BIOMES[0], BIOMES[0], 1);
 
     this.stats = new Stats();
     this.progression = new Progression();
@@ -199,6 +213,9 @@ export class Game {
     this.orbs.update(dt, this);
     this.updateNova(dt);
     this.shrines.update(dt, this);
+
+    this.updateBiome(dt);
+    this.water.update(dt, this.player.x, this.player.y);
 
     this.particles.setScale(this.gr.pointScale);
     this.particles.update(dt);
@@ -309,8 +326,47 @@ export class Game {
     }
   }
 
+  /**
+   * Transformation du monde vers le biome suivant: la mer monte de seaStart jusqu'à son niveau (ou redescend), le
+   * ciel glisse vers celui du nouveau biome, le sol est repeint au début puis à la fin.
+   */
+  private updateBiome(dt: number): void {
+    const change = this.biomeChange;
+    if (!change) return;
+    const b = CFG.biome;
+    const from = BIOMES[this.biomeIndex];
+    const to = BIOMES[change.to];
+    const wasWaiting = change.t < 0;
+    change.t += dt / b.transition;
+    if (change.t < 0) return;
+    if (wasWaiting) {
+      this.hud.banner(to.seaLevel !== null ? 'La terre pleure… la mer monte' : `La terre se transforme…`, 3.5);
+      this.terrain.repaint(to, this.terrain.seaLevel);
+    }
+    const t = Math.min(1, change.t);
+    const ease = t * t * (3 - 2 * t);
+    this.gr.setPalette(from, to, ease);
+    const target = to.seaLevel ?? b.seaStart;
+    const level = change.fromSea + (target - change.fromSea) * ease;
+    this.terrain.seaLevel = level > b.seaStart + 1 ? level : -Infinity;
+    this.water.level = this.terrain.seaLevel;
+    this.shrines.liftAbove(this.terrain.seaLevel);
+    this.feedback.shake(0.05 * dt * 60 * (1 - t)); // grondement pendant la transformation
+    if (t >= 1) {
+      this.biomeIndex = change.to;
+      this.biomeChange = null;
+      this.terrain.repaint(to, this.terrain.seaLevel);
+      this.hud.banner(`${this.biomeIndex + 1}. ${to.name}`, 3);
+    }
+  }
+
   /** Le ver vient de s'effondrer: la terre s'apaise nettement */
   bossDefeated(): void {
+    // Puis le monde se transforme vers le biome suivant (s'il existe)
+    if (this.biomeIndex + 1 < BIOMES.length && !this.biomeChange) {
+      const start = Number.isFinite(this.terrain.seaLevel) ? this.terrain.seaLevel : CFG.biome.seaStart;
+      this.biomeChange = { to: this.biomeIndex + 1, t: -CFG.biome.delay / CFG.biome.transition, fromSea: start };
+    }
     this.feedback.freeze(0.14);
     this.feedback.shake(0.85);
     this.feedback.vibrate(160);
@@ -501,7 +557,7 @@ export class Game {
     }
 
     // La caméra reste au-dessus du relief
-    const minZ = this.terrain.heightAt(this.cameraPos.x, this.cameraPos.y) + 140;
+    const minZ = this.terrain.surfaceAt(this.cameraPos.x, this.cameraPos.y) + 140;
     if (this.cameraPos.z < minZ) this.cameraPos.z = minZ;
 
     const camera = this.gr.camera;

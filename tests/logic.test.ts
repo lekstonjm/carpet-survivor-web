@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { findArcPairs } from '../src/game/arcs';
+import { BIOMES } from '../src/game/biomes';
 import { impactTrauma } from '../src/game/feedback';
 import { pointAlongPath } from '../src/game/worm';
 import { orbChaseSpeed } from '../src/game/orbs';
@@ -431,6 +432,22 @@ describe('vagues', () => {
       expect(wavePhase(DEFAULT_SCHEDULE, t).phase).toBe('build');
       expect(isLull(DEFAULT_SCHEDULE, t - 1)).toBe(true);
     }
+  });
+
+  it('rythme d’environ 5 minutes par biome: 4 vagues puis un boss', () => {
+    const p = DEFAULT_SCHEDULE.pacing;
+    const period = p.build + p.surge + p.lull;
+    expect(CFG.boss.every).toBe(5);
+    expect(waveAt(DEFAULT_SCHEDULE, 4, CFG.boss.every).boss).toBe(1);
+    expect(period * CFG.boss.every).toBeGreaterThanOrEqual(240);
+    expect(period * CFG.boss.every).toBeLessThanOrEqual(330);
+  });
+
+  it('enchaîne les biomes: le désert sans eau, puis la mer qui noie les creux', () => {
+    expect(BIOMES[0].id).toBe('desert');
+    expect(BIOMES[0].seaLevel).toBeNull();
+    expect(BIOMES[1].id).toBe('sea');
+    expect(BIOMES[1].seaLevel!).toBeGreaterThan(CFG.biome.seaStart);
   });
 
   it('place les segments du ver le long du chemin parcouru par la tête', () => {

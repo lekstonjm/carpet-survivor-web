@@ -131,7 +131,7 @@ export class Projectiles {
       pr.z = ez;
       pr.travelled += step;
 
-      if (alive && game.terrain.heightAt(pr.x, pr.y) > pr.z - 4) {
+      if (alive && game.terrain.surfaceAt(pr.x, pr.y) > pr.z - 4) {
         game.particles.burst(pr.x, pr.y, pr.z, pr.color, 8, 350, 70, 0.35);
         alive = false;
       }

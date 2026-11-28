@@ -126,8 +126,14 @@ export const CFG = {
     needleCalm: 0.75, // baisse à chaque aiguille plantée (jamais sous 1)
   },
 
+  biome: {
+    delay: 2.5, // après l'effondrement d'un boss, avant que le monde se transforme
+    transition: 12, // durée de la transformation (montée de la mer, ciel)
+    seaStart: -900, // la mer part d'ici (sous tous les creux) et monte jusqu'au niveau du biome
+  },
+
   boss: {
-    every: 6, // une vague sur 6 est une vague de boss (après chaque tour des cinq rochers)
+    every: 5, // une vague sur 5 est une vague de boss: 4 vagues puis le boss, ~5 min par biome
     gatherTime: 3, // rassemblement des rochers avant que le ver surgisse
     gatherDistance: 3500, // le ver surgit à cette distance devant le tapis
     segments: 12, // segments du premier ver

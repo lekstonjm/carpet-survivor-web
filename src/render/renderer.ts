@@ -59,6 +59,12 @@ export class GameRenderer {
   private readonly quality: Quality;
   /** Couleur de l'horizon (fond et brouillard), qui suit la colère de la terre */
   private readonly horizon = SKY_HORIZON.clone();
+  /** Ciel du biome, calme et en colère (mélangé pendant les changements de biome) */
+  private readonly calmHorizon = SKY_HORIZON.clone();
+  private readonly calmZenith = SKY_ZENITH.clone();
+  private readonly angryHorizon = ANGRY_HORIZON.clone();
+  private readonly angryZenith = ANGRY_ZENITH.clone();
+  private anger = 0;
 
   constructor(private readonly parent: HTMLElement, quality: Quality) {
     this.quality = quality;
@@ -104,11 +110,25 @@ export class GameRenderer {
   /** Colère de la terre, de 0 (ciel clair) à 1 (ciel brûlé et pourpre): teinte le ciel, le fond et le brouillard */
   setAnger(anger: number): void {
     const a = Math.min(1, Math.max(0, anger));
-    this.horizon.copy(SKY_HORIZON).lerp(ANGRY_HORIZON, a);
+    this.anger = a;
+    this.horizon.copy(this.calmHorizon).lerp(this.angryHorizon, a);
     const u = (this.sky.material as THREE.ShaderMaterial).uniforms;
     (u.uHorizon.value as THREE.Color).copy(this.horizon);
-    (u.uZenith.value as THREE.Color).copy(SKY_ZENITH).lerp(ANGRY_ZENITH, a);
+    (u.uZenith.value as THREE.Color).copy(this.calmZenith).lerp(this.angryZenith, a);
     if (this.scene.fog) (this.scene.fog as THREE.Fog).color.copy(this.horizon);
+  }
+
+  /** Ciel d'un biome, ou mélange de deux biomes pendant un changement (t: 0 = from, 1 = to) */
+  setPalette(
+    from: { horizon: THREE.Color; zenith: THREE.Color; angryHorizon: THREE.Color; angryZenith: THREE.Color },
+    to: { horizon: THREE.Color; zenith: THREE.Color; angryHorizon: THREE.Color; angryZenith: THREE.Color },
+    t: number,
+  ): void {
+    this.calmHorizon.copy(from.horizon).lerp(to.horizon, t);
+    this.calmZenith.copy(from.zenith).lerp(to.zenith, t);
+    this.angryHorizon.copy(from.angryHorizon).lerp(to.angryHorizon, t);
+    this.angryZenith.copy(from.angryZenith).lerp(to.angryZenith, t);
+    this.setAnger(this.anger);
   }
 
   resize(): void {

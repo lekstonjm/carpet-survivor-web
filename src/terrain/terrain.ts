@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CFG, detectTerrainMode } from '../config';
 import { groundHeight, vertexHeight } from './heightfield';
 import { columnHeight, craterPattern, voxelGroundHeight, Wounds } from './voxel';
+import { BIOMES, type Biome } from '../game/biomes';
 
 interface Chunk {
   cx: number;
@@ -11,18 +12,15 @@ interface Chunk {
 
 const key = (cx: number, cy: number): string => `${cx},${cy}`;
 
-const SAND_LOW = new THREE.Color(0xb98a4e);
-const SAND_HIGH = new THREE.Color(0xf0cf8e);
-/** Terre mise à nu là où un rocher s'est arraché: ocre en surface, plus brune en profondeur (jamais noire) */
-const WOUND = new THREE.Color(0xb0703f);
-const WOUND_DEEP = new THREE.Color(0x7d4526);
+const SAND_LOW = BIOMES[0].sandLow;
+const SAND_HIGH = BIOMES[0].sandHigh;
 const SIDE_SHADE = 0.78;
 
 /**
  * Maillage cubique d'un chunk: le dessus de chaque colonne, plus les flancs là où la colonne voisine est plus basse
  * (seules les faces visibles sont construites). Un seul maillage par chunk.
  */
-function buildVoxelGeometry(cx: number, cy: number, wounds: Wounds): THREE.BufferGeometry {
+function buildVoxelGeometry(cx: number, cy: number, wounds: Wounds, biome: Biome, seaLevel: number): THREE.BufferGeometry {
   const { chunkSize, blockSize, heightScale } = CFG.terrain;
   const n = Math.round(chunkSize / blockSize);
   const bx0 = cx * n;
@@ -67,11 +65,18 @@ function buildVoxelGeometry(cx: number, cy: number, wounds: Wounds): THREE.Buffe
       const height01 = THREE.MathUtils.clamp((top / heightScale + 0.3) / 1.0, 0, 1);
       const grain = 0.93 + 0.14 * (Math.sin((bx0 + ix) * 12.9898 + (by0 + iy) * 78.233) * 0.5 + 0.5);
       const depth = wounds.depthAt(bx0 + ix, by0 + iy);
-      if (depth > 0) {
+      if (top < seaLevel - 10) {
+        // Fond marin: de plus en plus sombre avec la profondeur
+        const under = Math.min(1, (seaLevel - top) / 900);
+        color.copy(biome.shore).lerp(biome.seabed, 0.5 + 0.5 * under).multiplyScalar(grain * (1 - 0.35 * under));
+      } else if (top < seaLevel + blockSize * 1.2) {
+        // Rivage: sable mouillé au ras de l'eau
+        color.copy(biome.shore).multiplyScalar(grain);
+      } else if (depth > 0) {
         const deep = CFG.terrain.maxWoundDepth > 1 ? (depth - 1) / (CFG.terrain.maxWoundDepth - 1) : 0;
-        color.copy(WOUND).lerp(WOUND_DEEP, deep).multiplyScalar(grain);
+        color.copy(biome.wound).lerp(biome.woundDeep, deep).multiplyScalar(grain);
       }
-      else color.copy(SAND_LOW).lerp(SAND_HIGH, height01).multiplyScalar(grain);
+      else color.copy(biome.sandLow).lerp(biome.sandHigh, height01).multiplyScalar(grain);
 
       // Dessus (normale vers le haut, sens trigonométrique vu d'en haut)
       quad(x0, y0, top, x1, y0, top, x1, y1, top, x0, y1, top, 0, 0, 1, color);
@@ -160,6 +165,12 @@ export class Terrain {
   readonly voxel = detectTerrainMode() === 'voxel';
   /** Blocs arrachés par les rochers en colère */
   readonly wounds = new Wounds();
+  /** Biome courant (couleurs du sol) */
+  biome: Biome = BIOMES[0];
+  /** Niveau de la mer (-Infinity: pas d'eau) */
+  seaLevel = -Infinity;
+  /** Niveau de mer utilisé pour colorer le sol (mis à jour aux reconstructions) */
+  private colorSeaLevel = -Infinity;
   private readonly dirty = new Set<string>();
 
   onChunkLoaded: (cx: number, cy: number) => void = () => {};
@@ -171,6 +182,18 @@ export class Terrain {
   ) {}
 
   /** Hauteur du sol en (x, y) */
+  /** Surface sur laquelle on vole et où les choses se posent: le sol, ou la mer si elle le recouvre */
+  surfaceAt(x: number, y: number): number {
+    return Math.max(this.heightAt(x, y), this.seaLevel);
+  }
+
+  /** Change de biome / de niveau de mer pour la couleur du sol: tous les chunks chargés sont reconstruits */
+  repaint(biome: Biome, seaLevel: number): void {
+    this.biome = biome;
+    this.colorSeaLevel = seaLevel;
+    for (const k of this.chunks.keys()) this.dirty.add(k);
+  }
+
   heightAt(x: number, y: number): number {
     return this.voxel ? voxelGroundHeight(x, y, this.wounds) : groundHeight(x, y);
   }
@@ -276,7 +299,7 @@ export class Terrain {
       // Un bloc projeté par colonne (pas tous: le cratère d'un Tank en ferait des dizaines)
       if (dug > 0 && onBlock && Math.random() < t.craterDebrisChance) {
         const height01 = THREE.MathUtils.clamp((top / t.heightScale + 0.3) / 1.0, 0, 1);
-        color.copy(SAND_LOW).lerp(SAND_HIGH, height01);
+        color.copy(this.biome.sandLow).lerp(this.biome.sandHigh, height01);
         onBlock(px, py, top - b / 2, color);
       }
     }
@@ -284,7 +307,7 @@ export class Terrain {
   }
 
   private buildGeometry(cx: number, cy: number): THREE.BufferGeometry {
-    return this.voxel ? buildVoxelGeometry(cx, cy, this.wounds) : buildChunkGeometry(cx, cy);
+    return this.voxel ? buildVoxelGeometry(cx, cy, this.wounds, this.biome, this.colorSeaLevel) : buildChunkGeometry(cx, cy);
   }
 
   private refresh(pcx: number, pcy: number): void {
@@ -331,6 +354,9 @@ export class Terrain {
     this.queue = [];
     this.wounds.clear();
     this.dirty.clear();
+    this.biome = BIOMES[0];
+    this.seaLevel = -Infinity;
+    this.colorSeaLevel = -Infinity;
     this.lastCx = Number.MAX_SAFE_INTEGER;
     this.lastCy = Number.MAX_SAFE_INTEGER;
   }
