@@ -311,8 +311,8 @@ export class Shrines {
         game.particles.ring(shrine.site.x, shrine.site.y, shrine.centerZ, calm, 64, 2600, 120, 0.9);
         game.particles.burst(shrine.site.x, shrine.site.y, shrine.centerZ, calm, 30, 900, 110, 0.8, 6);
         game.hud.banner('La terre s\'apaise…', 2);
-        game.feedback.impact(0.3, game.distanceToPlayer(shrine.site.x, shrine.site.y, shrine.centerZ), 4000);
-        game.feedback.vibrate(60);
+        game.feedback.impact(0.45, game.distanceToPlayer(shrine.site.x, shrine.site.y, shrine.centerZ), 5000);
+        game.feedback.vibrate(100);
       }
       if (shrine.used) continue;
 

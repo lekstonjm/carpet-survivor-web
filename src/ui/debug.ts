@@ -73,7 +73,19 @@ export function setupDebugMenu(game: Game): { setVisible: (visible: boolean) => 
       toggle('Tir létal', () => game.cheats.lethal, (v) => { game.cheats.lethal = v; }),
       action('Barre pleine', () => { game.debugFillXp(); close(); }, game.state === 'ready'),
     );
-    panel.append(cheats, action('Fermer', close));
+    // Diagnostic des retours: vibration disponible? secousses réduites par l'appareil?
+    const fb = game.feedback;
+    const info = document.createElement('p');
+    info.className = 'debug-info';
+    info.textContent = `Vibration : ${fb.canVibrate ? 'disponible' : 'non prise en charge par cet appareil'}`
+      + ` · Secousses : ${fb.reducedMotion ? 'atténuées (réglage « réduire les animations »)' : 'normales'}`;
+    const tests = document.createElement('div');
+    tests.className = 'debug-row';
+    tests.append(
+      action('Tester la vibration', () => fb.vibrate(400), !fb.canVibrate),
+      action('Tester la secousse', () => { close(); fb.shake(1); fb.freeze(0.25); }),
+    );
+    panel.append(cheats, info, tests, action('Fermer', close));
   };
 
   button.addEventListener('click', () => {
