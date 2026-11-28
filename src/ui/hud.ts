@@ -68,6 +68,18 @@ export class Hud {
     (compass.querySelector('.dist') as HTMLElement).textContent = `Point ${Math.round(distance / 100)} m`;
   }
 
+  /** Barre de vie du boss (null: masquée) */
+  setBoss(name: string | null, fraction: number): void {
+    const boss = el('boss');
+    if (!name) {
+      boss.classList.remove('show');
+      return;
+    }
+    boss.classList.add('show');
+    (boss.querySelector('.name') as HTMLElement).textContent = name;
+    (boss.querySelector('.fill') as HTMLElement).style.width = `${(Math.max(0, Math.min(1, fraction)) * 100).toFixed(1)}%`;
+  }
+
   setHp(hp: number, maxHp: number): void {
     this.hpFill.style.width = `${Math.max(0, (hp / maxHp) * 100).toFixed(1)}%`;
   }

@@ -9,6 +9,7 @@ import type { Input } from '../ui/input';
 import { EnemyManager, type Enemy } from './enemies';
 import { blastCraterRadius } from '../terrain/voxel';
 import { Arcs } from './arcs';
+import { Worm } from './worm';
 import { Debris } from './debris';
 import { Orbs } from './orbs';
 import { Player } from './player';
@@ -54,6 +55,8 @@ export class Game {
   readonly satellites = new Satellites();
   readonly arcs = new Arcs();
   readonly debris = new Debris();
+  /** Boss en cours (Ver des profondeurs) */
+  worm: Worm | null = null;
   readonly orbs = new Orbs();
   readonly shrines: Shrines;
   readonly particles: Particles;
@@ -94,6 +97,12 @@ export class Game {
       this.particles.burst(x, y, ground + 20, [0.85, 0.62, 0.35], big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
+    // Vague de boss: les rochers se rassemblent en Ver des profondeurs (un seul ver à la fois)
+    this.enemies.onBossWave = (boss) => {
+      if (this.worm?.alive) return;
+      this.worm = new Worm(this, boss);
+      this.hud.banner('La terre se rassemble…', 3);
+    };
     this.enemies.onPhase = (phase) => {
       if (phase === 'surge') this.hud.banner('La terre se déchaîne !', 2.5);
       else if (phase === 'lull') this.hud.banner('Accalmie : la terre reprend son souffle', 2.5);
@@ -127,6 +136,8 @@ export class Game {
     this.orbs.clear();
     this.particles.clear();
     this.debris.clear();
+    this.worm = null;
+    this.hud.setBoss(null, 0);
 
     this.stats = new Stats();
     this.progression = new Progression();
@@ -173,6 +184,10 @@ export class Game {
     this.projectiles.update(dt, this);
     this.enemies.update(dt, this);
     this.satellites.update(dt, this);
+    if (this.worm) {
+      this.worm.update(dt, this);
+      if (!this.worm.alive) this.worm = null;
+    }
     this.arcs.update(dt, this);
     this.orbs.update(dt, this);
     this.updateNova(dt);
@@ -193,6 +208,7 @@ export class Game {
   private syncHud(): void {
     this.hud.setTime(this.runTime);
     this.hud.setDifficulty(this.angerLevel);
+    this.hud.setBoss(this.worm && this.worm.state !== 'gathering' ? 'Ver des profondeurs' : null, this.worm?.health ?? 0);
     this.hud.setHp(this.player.hp, this.player.maxHp);
     this.hud.setLevel(this.progression.level, this.progression.percent);
 
@@ -276,6 +292,13 @@ export class Game {
         if (other.takeDamage(b.enemyDamage)) this.killEnemy(other, false);
       }
     }
+  }
+
+  /** Le ver vient de s'effondrer: la terre s'apaise nettement */
+  bossDefeated(): void {
+    this.angerLevel = calmAnger(this.angerLevel, CFG.boss.calm);
+    this.hud.banner('Le ver s\'effondre !', 3);
+    this.hud.message(`La terre s'apaise : la colère retombe à x${this.angerLevel.toFixed(1)}`, 4);
   }
 
   damagePlayer(amount: number): void {

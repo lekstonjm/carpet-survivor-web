@@ -112,6 +112,16 @@ export const ARC: EnemyType = {
  * type de rocher, du plus simple au plus dur: Mottes, Granit, Magnétite, Magma, Silex. Puis la rotation recommence,
  * plus dense à chaque tour.
  */
+/** Le Ver des profondeurs: une tête et des segments, assemblés de rochers (pas dans les vagues ordinaires) */
+export const WORM_HEAD: EnemyType = {
+  id: 'worm-head', name: 'Ver des profondeurs', color: [1.0, 0.3, 0.12], rock: 0x3a1c1a, hp: 45, speed: 1250, damage: 30,
+  xp: 20, scale: 3,
+};
+export const WORM_BODY: EnemyType = {
+  id: 'worm-body', name: 'Ver des profondeurs', color: [0.95, 0.35, 0.15], rock: 0x4a2622, hp: 6, speed: 1250, damage: 15,
+  xp: 2, scale: 2.2,
+};
+
 export const DEFAULT_SCHEDULE: Schedule = {
   rotation: [
     { type: GRUNT, interval: 1.2, perInterval: 1, maxAlive: 0 },
@@ -137,12 +147,19 @@ export const DEFAULT_SCHEDULE: Schedule = {
   xpPerAnger: 0.42,
 };
 
-/** La vague numéro `index`: son type (rotation) et sa densité (plus forte à chaque tour). Fonction pure, testée. */
-export function waveAt(schedule: Schedule, index: number): { entry: WaveEntry; cycle: number; density: number } {
+/**
+ * La vague numéro `index`: une vague sur `bossEvery` est une vague de boss (boss = numéro du boss, 1, 2…);
+ * les autres suivent la rotation, plus denses à chaque tour. Fonction pure, testée.
+ */
+export function waveAt(
+  schedule: Schedule, index: number, bossEvery = 6,
+): { entry: WaveEntry; cycle: number; density: number; boss: number } {
   const n = schedule.rotation.length;
   const i = Math.max(0, index);
-  const cycle = Math.floor(i / n);
-  return { entry: schedule.rotation[i % n], cycle, density: 1 + schedule.pacing.cycleGrowth * cycle };
+  const boss = (i + 1) % bossEvery === 0 ? (i + 1) / bossEvery : 0;
+  const regular = i - Math.floor((i + 1) / bossEvery); // vagues ordinaires déjà passées
+  const cycle = Math.floor(regular / n);
+  return { entry: schedule.rotation[regular % n], cycle, density: 1 + schedule.pacing.cycleGrowth * cycle, boss };
 }
 
 /** Début de la vague numéro `index`, en secondes */

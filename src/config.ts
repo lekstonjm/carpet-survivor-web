@@ -121,9 +121,27 @@ export const CFG = {
 
   anger: {
     // Colère de la terre (« Colère x… »): part de 1, monte avec le temps et avec les rochers tués, baisse avec les aiguilles
-    perMinute: 0.35,
-    perKill: 0.012, // par rocher tué par le joueur
+    perMinute: 0.45,
+    perKill: 0.016, // par rocher tué par le joueur
     needleCalm: 0.75, // baisse à chaque aiguille plantée (jamais sous 1)
+  },
+
+  boss: {
+    every: 6, // une vague sur 6 est une vague de boss (après chaque tour des cinq rochers)
+    gatherTime: 3, // rassemblement des rochers avant que le ver surgisse
+    gatherDistance: 3500, // le ver surgit à cette distance devant le tapis
+    segments: 12, // segments du premier ver
+    segmentsPerBoss: 4, // segments en plus à chaque nouveau ver
+    spacing: 230, // distance entre deux segments le long du corps
+    speed: 1250, // vitesse de la tête (+100 par ver)
+    turnRateDeg: 75, // virage maximal de la tête (ondulation, grands arcs)
+    surfaceTime: 7, // durée en surface avant de replonger
+    underTime: 2.2, // durée sous terre avant de ressurgir
+    headHp: 45, // PV de base de la tête (x colère)
+    segmentHp: 6, // PV de base d'un segment (x colère)
+    contactCooldown: 0.6, // délai entre deux dégâts de contact
+    satelliteDps: 14, // dégâts par seconde d'un satellite sur une partie du ver (il ne l'efface pas d'un coup)
+    calm: 1.0, // colère apaisée quand le ver s'effondre
   },
 
   waves: {

@@ -65,7 +65,7 @@ export class Arcs {
       const a = nodes[i];
       const b = nodes[j];
       for (const e of game.enemies.list) {
-        if (!e.alive || e.type.electric) continue;
+        if (!e.alive || e.type.electric || e.controlled) continue;
         const r = segmentPointDistance(a.x, a.y, a.z, b.x, b.y, b.z, e.x, e.y, e.z);
         if (r.dist <= c.hitRadius + e.hitRadius) {
           game.particles.burst(e.x, e.y, e.z, COLOR, 12, 700, 60, 0.4, 8);

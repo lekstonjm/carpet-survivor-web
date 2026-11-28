@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CFG } from '../src/config';
 import { groundHeight, noiseHeight, shrineForChunk, vertexHeight } from '../src/terrain/heightfield';
 import { findArcPairs } from '../src/game/arcs';
+import { pointAlongPath } from '../src/game/worm';
 import { orbChaseSpeed } from '../src/game/orbs';
 import { pickBehavior } from '../src/game/enemies';
 import { Progression } from '../src/game/progression';
@@ -403,13 +404,15 @@ describe('vagues', () => {
     expect(CFG.enemyMotion.maxEnemySpeed).toBeLessThan(1);
   });
 
-  it('fait des vagues d’un seul rocher, du plus simple au plus dur, puis recommence en plus dense', () => {
-    const types = Array.from({ length: 11 }, (_, i) => waveAt(DEFAULT_SCHEDULE, i).entry.type);
-    expect(types.slice(0, 5)).toEqual([GRUNT, TANK, ARC, BOMBER, FAST]);
-    expect(types.slice(5, 10)).toEqual(types.slice(0, 5)); // la rotation recommence
-    expect(waveAt(DEFAULT_SCHEDULE, 0).density).toBe(1);
-    expect(waveAt(DEFAULT_SCHEDULE, 5).density).toBeGreaterThan(1);
-    expect(waveAt(DEFAULT_SCHEDULE, 10).density).toBeGreaterThan(waveAt(DEFAULT_SCHEDULE, 5).density);
+  it('fait des vagues d’un seul rocher, puis une vague de boss, puis recommence en plus dense', () => {
+    const at = (i: number) => waveAt(DEFAULT_SCHEDULE, i, 6);
+    expect([0, 1, 2, 3, 4].map((i) => at(i).entry.type)).toEqual([GRUNT, TANK, ARC, BOMBER, FAST]);
+    expect([0, 1, 2, 3, 4].every((i) => at(i).boss === 0)).toBe(true);
+    expect(at(5).boss).toBe(1); // 6e vague: premier ver
+    expect([6, 7, 8, 9, 10].map((i) => at(i).entry.type)).toEqual([GRUNT, TANK, ARC, BOMBER, FAST]);
+    expect(at(11).boss).toBe(2);
+    expect(at(0).density).toBe(1);
+    expect(at(6).density).toBeGreaterThan(1); // deuxième tour plus dense
     // Chaque vague commence par une montée, juste après une accalmie (ou le début de partie)
     for (let i = 0; i < 6; i++) {
       const t = waveStartTime(DEFAULT_SCHEDULE, i);
@@ -417,6 +420,16 @@ describe('vagues', () => {
       expect(wavePhase(DEFAULT_SCHEDULE, t).phase).toBe('build');
       expect(isLull(DEFAULT_SCHEDULE, t - 1)).toBe(true);
     }
+  });
+
+  it('place les segments du ver le long du chemin parcouru par la tête', () => {
+    const path = [{ x: 0, y: 0, z: 0 }, { x: -100, y: 0, z: 0 }, { x: -100, y: -100, z: 0 }];
+    expect(pointAlongPath(path, 0)).toEqual({ x: 0, y: 0, z: 0 });
+    expect(pointAlongPath(path, 50).x).toBeCloseTo(-50, 6);
+    const corner = pointAlongPath(path, 150);
+    expect(corner.x).toBeCloseTo(-100, 6);
+    expect(corner.y).toBeCloseTo(-50, 6);
+    expect(pointAlongPath(path, 1000)).toEqual({ x: -100, y: -100, z: 0 }); // au-delà: bout du chemin
   });
 
   it('enchaîne montée (pression croissante, non linéaire), déferlante, puis accalmie', () => {
