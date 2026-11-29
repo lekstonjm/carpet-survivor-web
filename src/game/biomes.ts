@@ -67,7 +67,7 @@ export const WATER_DEEP = new THREE.Color(0x1c5a78);
 /** Les quatre chapitres du jeu (un biome et son boss chacun); seuls les biomes déjà définis sont jouables */
 export const CHAPTERS = [
   { name: 'Le Désert', boss: 'Ver des profondeurs' },
-  { name: 'La Mer', boss: 'Pieuvre (à venir)' },
+  { name: 'La Mer', boss: 'Pieuvre des abysses' },
   { name: 'La Montagne', boss: 'Bigfoot (à venir)' },
   { name: 'Le Volcan', boss: 'Dragon (à venir)' },
 ];

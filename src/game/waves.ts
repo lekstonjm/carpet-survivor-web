@@ -122,6 +122,16 @@ export const WORM_BODY: EnemyType = {
   xp: 2, scale: 4,
 };
 
+/** La Pieuvre des abysses: un noyau qui flotte et huit tentacules de cubes (boss de la Mer) */
+export const OCTO_CORE: EnemyType = {
+  id: 'octo-core', name: 'Pieuvre des abysses', color: [1.0, 0.2, 0.75], rock: 0x2e1a3a, hp: 120, speed: 300, damage: 30,
+  xp: 30, scale: 7,
+};
+export const OCTO_ARM: EnemyType = {
+  id: 'octo-arm', name: 'Pieuvre des abysses', color: [0.45, 0.15, 0.75], rock: 0x3a2448, hp: 5, speed: 300, damage: 18,
+  xp: 2, scale: 2.4,
+};
+
 export const DEFAULT_SCHEDULE: Schedule = {
   rotation: [
     { type: GRUNT, interval: 1.2, perInterval: 1, maxAlive: 0 },
