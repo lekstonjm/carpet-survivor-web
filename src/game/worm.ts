@@ -51,19 +51,38 @@ export class Worm {
   private dir: Point = { x: 0, y: 0, z: 1 };
   private readonly speed: number;
   private contactCooldown = 0;
+  /** Après le surgissement: il se dresse au-dessus de son trou avant de chasser */
+  private towerTimer = 0;
+  /** Répit sans dégâts de contact après qu'il s'est dressé */
+  private graceTimer = 0;
+  private firstRise = true;
   private wave = 0;
 
   constructor(game: Game, readonly number: number) {
     const b = CFG.boss;
     const p = game.player;
-    const ox = p.x + p.forwardX * b.gatherDistance;
-    const oy = p.y + p.forwardY * b.gatherDistance;
+    // Sur le côté (gauche ou droite) et un peu en avant: on le voit surgir sans qu'il fonce droit sur le tapis
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const ox = p.x + p.rightX * side * b.gatherDistance + p.forwardX * 1200;
+    const oy = p.y + p.rightY * side * b.gatherDistance + p.forwardY * 1200;
     this.origin = { x: ox, y: oy, z: game.terrain.heightAt(ox, oy) };
     this.timer = b.gatherTime;
     this.speed = b.speed + 100 * (number - 1);
   }
 
   get alive(): boolean { return this.state !== 'dead'; }
+
+  /** Point à cadrer pendant la cinématique: le rassemblement, puis le milieu de la partie sortie du corps */
+  framing(game: Game): Point {
+    if (!this.head || this.state === 'gathering') return this.origin;
+    const h = this.head;
+    const ground = game.terrain.surfaceAt(h.x, h.y);
+    const mid = this.segments[Math.floor(this.segments.length / 3)] ?? h;
+    return { x: (h.x + mid.x) / 2, y: (h.y + mid.y) / 2, z: Math.max(ground, (Math.max(h.z, ground) + Math.max(mid.z, ground)) / 2) };
+  }
+
+  /** Il se dresse au-dessus de son trou, juste après avoir surgi */
+  get towering(): boolean { return this.towerTimer > 0; }
 
   /** PV restants de la tête, 0..1 (pour la barre du boss) */
   get health(): number {
@@ -114,7 +133,7 @@ export class Worm {
     if (this.timer > 0) return;
 
     // Surgissement: grand cratère, la tête sort du sol, les segments suivent depuis les profondeurs
-    game.terrain.crater(o.x, o.y, 4, 3, (bx, by, top, c) => game.debris.throwBlock(bx, by, top, o.x, o.y, c));
+    game.terrain.crater(o.x, o.y, 5.5, 4, (bx, by, top, c) => game.debris.throwBlock(bx, by, top, o.x, o.y, c));
     game.particles.burst(o.x, o.y, o.z + 100, DUST, 40, 1400, 160, 1.0, 1.2);
     game.particles.burst(o.x, o.y, o.z + 100, COLOR, 30, 1100, 120, 0.8, 6);
     game.feedback.impact(0.9, game.distanceToPlayer(o.x, o.y, o.z), 8000);
@@ -148,6 +167,16 @@ export class Worm {
     let turnBoost = 1;
     switch (this.state) {
       case 'surface':
+        if (this.towerTimer > 0) {
+          // Il se dresse, très haut au-dessus de son trou, puis fond sur le tapis
+          this.towerTimer -= dt;
+          if (this.towerTimer <= 0) this.graceTimer = 2;
+          tx = this.origin.x + this.dir.x * 300;
+          ty = this.origin.y + this.dir.y * 300;
+          tz = ground + 2400;
+          turnBoost = 1.6;
+          break;
+        }
         tx = p.x + p.vx * 0.6;
         ty = p.y + p.vy * 0.6;
         // Altitude bornée: il ondule autour de celle du tapis sans s'envoler
@@ -170,9 +199,16 @@ export class Worm {
         if (this.timer <= 0) this.state = 'rising';
         break;
       default: // rising
-        tx = p.x;
-        ty = p.y;
-        tz = p.z + 500;
+        if (this.firstRise) {
+          // Premier surgissement: droit vers le haut, au-dessus de son trou
+          tx = this.origin.x;
+          ty = this.origin.y;
+          tz = ground + 2400;
+        } else {
+          tx = p.x;
+          ty = p.y;
+          tz = p.z + 500;
+        }
         turnBoost = 2.2;
     }
 
@@ -201,8 +237,8 @@ export class Worm {
     const y = head.y + ny * speed * dt;
     let z = head.z + nz * speed * dt;
     const groundAfter = game.terrain.heightAt(x, y);
-    // Butées d'altitude: pas plus de 2200 au-dessus du sol, pas plus de 1000 dessous (sinon il s'égare)
-    const top = groundAfter + 2200;
+    // Butées d'altitude: pas plus de 2600 au-dessus du sol, pas plus de 1000 dessous (sinon il s'égare)
+    const top = groundAfter + 2600;
     const bottom = groundAfter - 1000;
     if (z > top || z < bottom) {
       z = Math.min(top, Math.max(bottom, z));
@@ -212,7 +248,7 @@ export class Worm {
 
     // Traversée du sol: cratère et projection de blocs à l'entrée comme à la sortie
     if (wasAbove !== isAbove) {
-      const radius = isAbove ? 3 : 2.5;
+      const radius = isAbove ? 4 : 3.2;
       game.terrain.crater(x, y, radius, 2, (bx, by, top, c) => game.debris.throwBlock(bx, by, top, x, y, c));
       game.particles.burst(x, y, groundAfter + 60, DUST, 26, 1100, 130, 0.8, 1.2);
       // Le sol tremble quand il plonge ou ressurgit
@@ -225,6 +261,11 @@ export class Worm {
       } else if (isAbove && this.state === 'rising') {
         this.state = 'surface';
         this.timer = b.surfaceTime;
+        if (this.firstRise) {
+          this.firstRise = false;
+          this.towerTimer = 2;
+          this.timer += 2;
+        }
       }
     }
 
@@ -253,6 +294,11 @@ export class Worm {
 
   private hurtOnContact(dt: number, game: Game): void {
     if (game.cutscene) return; // pendant la cinématique, le tapis est hors jeu
+    // Il se dresse, puis un court répit: il ne blesse pas tant qu'il n'a pas vraiment attaqué
+    if (this.towerTimer > 0 || this.graceTimer > 0) {
+      this.graceTimer -= dt;
+      return;
+    }
     this.contactCooldown -= dt;
     if (this.contactCooldown > 0) return;
     const p = game.player;

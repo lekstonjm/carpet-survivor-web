@@ -115,11 +115,11 @@ export const ARC: EnemyType = {
 /** Le Ver des profondeurs: une tête et des segments, assemblés de rochers (pas dans les vagues ordinaires) */
 export const WORM_HEAD: EnemyType = {
   id: 'worm-head', name: 'Ver des profondeurs', color: [1.0, 0.3, 0.12], rock: 0x3a1c1a, hp: 45, speed: 1250, damage: 30,
-  xp: 20, scale: 3,
+  xp: 20, scale: 5.5,
 };
 export const WORM_BODY: EnemyType = {
   id: 'worm-body', name: 'Ver des profondeurs', color: [0.95, 0.35, 0.15], rock: 0x4a2622, hp: 6, speed: 1250, damage: 15,
-  xp: 2, scale: 2.2,
+  xp: 2, scale: 4,
 };
 
 export const DEFAULT_SCHEDULE: Schedule = {

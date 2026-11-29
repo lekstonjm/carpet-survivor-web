@@ -65,6 +65,7 @@ export class GameRenderer {
   private readonly angryHorizon = ANGRY_HORIZON.clone();
   private readonly angryZenith = ANGRY_ZENITH.clone();
   private anger = 0;
+  private fogNear = 0;
 
   constructor(private readonly parent: HTMLElement, quality: Quality) {
     this.quality = quality;
@@ -104,7 +105,15 @@ export class GameRenderer {
   /** Distance de vue des chunks: règle le brouillard qui masque leur apparition */
   setViewDistance(chunks: number): void {
     const far = Math.max(1, chunks - 0.6) * CFG.terrain.chunkSize;
-    this.scene.fog = new THREE.Fog(this.horizon, far * 0.45, far);
+    this.fogNear = far * 0.45;
+    this.scene.fog = new THREE.Fog(this.horizon, this.fogNear, far);
+  }
+
+  /** Cinématique: le brouillard recule (0 = normal, 1 = début du brouillard repoussé vers l'horizon) */
+  setFogClear(amount: number): void {
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (!fog) return;
+    fog.near = this.fogNear + (fog.far - this.fogNear) * 0.6 * Math.min(1, Math.max(0, amount));
   }
 
   /** Colère de la terre, de 0 (ciel clair) à 1 (ciel brûlé et pourpre): teinte le ciel, le fond et le brouillard */

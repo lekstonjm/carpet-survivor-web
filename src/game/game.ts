@@ -124,8 +124,10 @@ export class Game {
       this.hud.banner('La terre se rassemble…', 3);
       // Cinématique: on cadre le rassemblement puis la tête qui surgit, jusqu'à ce que le ver soit sorti du sol
       this.startCutscene(new Cutscene(
-        () => (worm.head && worm.state !== 'gathering' ? { x: worm.head.x, y: worm.head.y, z: Math.max(worm.head.z, this.terrain.surfaceAt(worm.head.x, worm.head.y)) } : worm.origin),
-        () => worm.state === 'surface' || !worm.alive,
+        () => worm.framing(this),
+        // Fini quand il s'est dressé au-dessus de son trou
+        () => (worm.state === 'surface' && !worm.towering) || !worm.alive,
+        12, 2600, 1000, 1.2,
       ));
     };
     this.enemies.onPhase = (phase) => {
@@ -210,7 +212,8 @@ export class Game {
   /** Pendant une cinématique: seul le spectacle bouge (le boss, la mer, les particules, les débris) */
   private simulateCutscene(dt: number): void {
     const cut = this.cutscene!;
-    if (this.worm) {
+    // Une fois apparu, le boss se fige jusqu'à la reprise: il ne profite pas de la cinématique pour approcher
+    if (this.worm && !cut.settled) {
       this.worm.update(dt, this);
       if (!this.worm.alive) this.worm = null;
     }
@@ -655,13 +658,15 @@ export class Game {
     if (this.cutscene) {
       // Cinématique: la caméra glisse de sa place derrière le tapis vers le cadrage du boss, et en revient
       const w = this.cutscene.weight;
-      const pose = cinematicPose(this.cutscene.focus(), p);
+      this.gr.setFogClear(w);
+      const pose = cinematicPose(this.cutscene.focus(), p, this.cutscene.distance, this.cutscene.height);
       const minCineZ = this.terrain.surfaceAt(pose.pos.x, pose.pos.y) + 300;
       camera.position.lerp({ x: pose.pos.x, y: pose.pos.y, z: Math.max(pose.pos.z, minCineZ) } as never, w);
       this.cineTarget.copy(this.cameraTarget).lerp(pose.target as never, w);
       camera.lookAt(this.cineTarget);
     } else {
       camera.lookAt(this.cameraTarget);
+      this.gr.setFogClear(0);
     }
     // Tremblement des chocs, dans le repère de la caméra
     const [sx, sy, roll] = this.feedback.update(dt);

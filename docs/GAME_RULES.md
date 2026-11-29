@@ -199,23 +199,28 @@ vers le biome suivant (2,5 s après, sur 12 s, avec un grondement et la bannièr
 - Quand un boss apparaît, **tout se fige**: le tapis s'arrête dans son élan, les rochers, les tirs, les points
   d'acupuncture, le chrono et la colère sont en pause. Bandes noires en haut et en bas, interface de jeu masquée.
 - La caméra glisse (1,1 s) depuis sa place derrière le tapis vers un cadrage du boss: du côté du tapis, en retrait
-  (2600) et en hauteur (1100), regard sur le boss. Seuls le boss, la mer, les particules et les débris bougent.
-- Elle suit le rassemblement puis le surgissement, reste 2,2 s une fois le boss sorti (9 s de cadrage au plus),
+  (2600) et en hauteur (1000), regard sur le milieu de son corps; le brouillard recule pour qu'il se détache. Seuls
+  le boss, la mer, les particules et les débris bougent.
+- Elle suit le rassemblement, le surgissement et le ver qui se dresse; une fois dressé, il se fige, la caméra reste
+  1,2 s sur lui (12 s de cadrage au plus),
   puis revient derrière le tapis (1,1 s) et le jeu repart exactement où il s'était arrêté. Le boss ne blesse pas
   le tapis pendant la cinématique.
 
 ## Boss : le Ver des profondeurs
 
-- **Rassemblement** (3 s, bannière « La terre se rassemble… »): à 3500 devant le tapis, des rochers s'arrachent
+- **Rassemblement** (3 s, bannière « La terre se rassemble… »): à 3500 sur le côté du tapis (gauche ou droite, un
+  peu en avant), des rochers s'arrachent
   du sol tout autour (petits cratères, blocs projetés) et filent en traînées lumineuses vers le point de rassemblement.
-- **Surgissement**: grand cratère (rayon 4 blocs), le ver jaillit du sol, bannière « Ver des profondeurs ! » et
+- **Surgissement**: grand cratère (rayon 5,5 blocs), le ver jaillit du sol et **se dresse** droit au-dessus de son
+  trou, jusqu'à 2400 au-dessus du sol, pendant 2 s, avant de fondre sur le tapis (puis 2 s de répit sans dégâts de
+  contact); bannière « Ver des profondeurs ! » et
   barre de vie (celle de la tête) sous le chrono. Les segments sortent du sol l'un après l'autre.
-- **Corps**: une tête (gros cube, 45 PV de base × colère, +30 % par ver) et 12 segments (6 PV × colère; +4 segments
-  par ver), espacés de 230 le long du chemin suivi par la tête.
+- **Corps**: une tête (cube géant ×5,5, 45 PV de base × colère, +30 % par ver) et 12 segments (×4, 6 PV × colère;
+  +4 segments par ver), espacés de 280 le long du chemin suivi par la tête: ils se chevauchent en un corps continu.
 - **Comportement**: il chasse le tapis en surface pendant 7 s en grands arcs ondulants (vitesse 1250, +100 par ver,
   virage limité à 75°/s, plus sec quand il est loin ou qu'il a dépassé le tapis), à une altitude proche de la sienne
   (250 à 1800 au-dessus du sol). Puis il **plonge** (cratère à l'entrée), file sous terre vers le tapis pendant
-  2,2 s et **ressurgit dessous** (cratère de 3 blocs à la sortie). Il reste entre 1000 sous le sol et 2200 au-dessus.
+  2,2 s et **ressurgit dessous** (cratère de 4 blocs à la sortie, 3,2 à l'entrée). Il reste entre 1000 sous le sol et 2200 au-dessus.
 - **Dégâts**: toucher la tête coûte 30 PV × colère, un segment 15 × colère (au plus une fois toutes les 0,6 s).
 - **Le combattre**: tirs, nova et explosions de Magma le blessent normalement; un satellite le ronge (14 PV/s) au
   lieu de l'effacer d'un coup; les arcs de Magnétite ne le touchent pas. **Chaque segment détruit retombe en Motte**
