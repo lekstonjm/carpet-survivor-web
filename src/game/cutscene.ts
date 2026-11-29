@@ -36,14 +36,24 @@ export function cutsceneWeight(phase: CutscenePhase, t: number): number {
 export class Cutscene {
   phase: CutscenePhase = 'in';
   t = 0;
-  private holdAfterDone = 2.2; // on laisse voir le boss se déployer après son apparition
   private elapsed = 0;
+  private holdAfterDone: number;
+  /** Le spectacle est terminé (le boss a fini d'apparaître): il se fige pendant que la caméra revient */
+  settled = false;
 
   /**
    * focus: point à cadrer (peut suivre le boss); done: le spectacle est terminé (le boss a surgi);
    * maxHold: durée maximale du cadrage, au cas où.
    */
-  constructor(readonly focus: () => Vec3, private readonly done: () => boolean, private readonly maxHold = 9) {}
+  constructor(
+    readonly focus: () => Vec3, private readonly done: () => boolean, private readonly maxHold = 9,
+    /** Cadrage: recul et hauteur de la caméra par rapport au point cadré (plus grands pour un gros boss) */
+    readonly distance = 2600, readonly height = 1100,
+    /** Temps passé sur le boss une fois son apparition terminée */
+    holdAfterDone = 1.2,
+  ) {
+    this.holdAfterDone = holdAfterDone;
+  }
 
   /** Avance la cinématique; renvoie false quand elle est terminée */
   update(dt: number): boolean {
@@ -53,7 +63,10 @@ export class Cutscene {
       this.phase = 'hold';
       this.t = 0;
     } else if (this.phase === 'hold') {
-      if (this.done() || this.elapsed > this.maxHold) this.holdAfterDone -= dt;
+      if (this.settled || this.done() || this.elapsed > this.maxHold) {
+        this.settled = true;
+        this.holdAfterDone -= dt;
+      }
       if (this.holdAfterDone <= 0) {
         this.phase = 'out';
         this.t = 0;

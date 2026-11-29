@@ -135,10 +135,10 @@ export const CFG = {
   boss: {
     every: 5, // une vague sur 5 est une vague de boss: 4 vagues puis le boss, ~5 min par biome
     gatherTime: 3, // rassemblement des rochers avant que le ver surgisse
-    gatherDistance: 3500, // le ver surgit à cette distance devant le tapis
+    gatherDistance: 3500, // le ver surgit à cette distance sur le côté du tapis (un peu en avant)
     segments: 12, // segments du premier ver
     segmentsPerBoss: 4, // segments en plus à chaque nouveau ver
-    spacing: 230, // distance entre deux segments le long du corps
+    spacing: 280, // distance entre deux segments le long du corps (ils se chevauchent: corps continu)
     speed: 1250, // vitesse de la tête (+100 par ver)
     turnRateDeg: 75, // virage maximal de la tête (ondulation, grands arcs)
     surfaceTime: 7, // durée en surface avant de replonger
