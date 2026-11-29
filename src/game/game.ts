@@ -14,6 +14,8 @@ import { Water } from '../render/water';
 import { Feedback } from './feedback';
 import { Cutscene, cinematicPose } from './cutscene';
 import { Worm } from './worm';
+import { Octopus } from './octopus';
+import type { Boss } from './boss';
 import { Debris } from './debris';
 import { Orbs } from './orbs';
 import { Player } from './player';
@@ -62,7 +64,7 @@ export class Game {
   /** Tremblements, arrêts sur image, vibrations */
   readonly feedback = new Feedback();
   /** Boss en cours (Ver des profondeurs) */
-  worm: Worm | null = null;
+  boss: Boss | null = null;
   /** Cinématique en cours (apparition d'un boss): le jeu est figé, la caméra cadre le boss */
   cutscene: Cutscene | null = null;
   /** Mer (visible quand le biome en a une) */
@@ -116,17 +118,17 @@ export class Game {
       else this.particles.burst(x, y, ground + 20, this.terrain.biome.dust, big ? 26 : 16, big ? 1000 : 750, 120, 0.8, 1.2);
       return ground;
     };
-    // Vague de boss: les rochers se rassemblent en Ver des profondeurs (un seul ver à la fois)
+    // Vague de boss: les rochers se rassemblent en boss du biome (Ver au désert, Pieuvre en mer), un seul à la fois
     this.enemies.onBossWave = (boss) => {
-      if (this.worm?.alive) return;
-      const worm = new Worm(this, boss);
-      this.worm = worm;
-      this.hud.banner('La terre se rassemble…', 3);
+      if (this.boss?.alive) return;
+      const current: Boss = this.biomeIndex === 1 ? new Octopus(this, boss) : new Worm(this, boss);
+      this.boss = current;
+      this.hud.banner(this.biomeIndex === 1 ? 'La mer bouillonne…' : 'La terre se rassemble…', 3);
       // Cinématique: on cadre le rassemblement puis la tête qui surgit, jusqu'à ce que le ver soit sorti du sol
       this.startCutscene(new Cutscene(
-        () => worm.framing(this),
+        () => current.framing(this),
         // Fini quand il s'est dressé au-dessus de son trou
-        () => (worm.state === 'surface' && !worm.towering) || !worm.alive,
+        () => current.introDone,
         12, 2600, 1000, 1.2,
       ));
     };
@@ -163,7 +165,7 @@ export class Game {
     this.orbs.clear();
     this.particles.clear();
     this.debris.clear();
-    this.worm = null;
+    this.boss = null;
     this.cutscene = null;
     this.hud.setCinematic(false);
     this.hud.setBoss(null, 0);
@@ -213,9 +215,9 @@ export class Game {
   private simulateCutscene(dt: number): void {
     const cut = this.cutscene!;
     // Une fois apparu, le boss se fige jusqu'à la reprise: il ne profite pas de la cinématique pour approcher
-    if (this.worm && !cut.settled) {
-      this.worm.update(dt, this);
-      if (!this.worm.alive) this.worm = null;
+    if (this.boss && !cut.settled) {
+      this.boss.update(dt, this);
+      if (!this.boss.alive) this.boss = null;
     }
     this.terrain.update(this.player.x, this.player.y);
     this.water.update(dt, this.player.x, this.player.y);
@@ -251,9 +253,9 @@ export class Game {
     this.projectiles.update(dt, this);
     this.enemies.update(dt, this);
     this.satellites.update(dt, this);
-    if (this.worm) {
-      this.worm.update(dt, this);
-      if (!this.worm.alive) this.worm = null;
+    if (this.boss) {
+      this.boss.update(dt, this);
+      if (!this.boss.alive) this.boss = null;
     }
     this.arcs.update(dt, this);
     this.orbs.update(dt, this);
@@ -278,7 +280,7 @@ export class Game {
   private syncHud(): void {
     this.hud.setTime(this.runTime);
     this.hud.setDifficulty(this.angerLevel);
-    this.hud.setBoss(this.worm && this.worm.state !== 'gathering' ? 'Ver des profondeurs' : null, this.worm?.health ?? 0);
+    this.hud.setBoss(this.boss?.showBar ? this.boss.name : null, this.boss?.health ?? 0);
     this.hud.setHp(this.player.hp, this.player.maxHp);
     this.hud.setLevel(this.progression.level, this.progression.percent);
 
@@ -452,8 +454,8 @@ export class Game {
     }
   }
 
-  /** Le ver vient de s'effondrer: la terre s'apaise nettement */
-  bossDefeated(): void {
+  /** Un boss vient de tomber: la terre s'apaise nettement */
+  bossDefeated(banner = 'Le ver s\'effondre !'): void {
     // Puis le monde se transforme vers le biome suivant (s'il existe)
     if (this.biomeIndex + 1 < BIOMES.length && !this.biomeChange) {
       const start = Number.isFinite(this.terrain.seaLevel) ? this.terrain.seaLevel : CFG.biome.seaStart;
@@ -463,7 +465,7 @@ export class Game {
     this.feedback.shake(1);
     this.feedback.vibrate(300);
     this.angerLevel = calmAnger(this.angerLevel, CFG.boss.calm);
-    this.hud.banner('Le ver s\'effondre !', 3);
+    this.hud.banner(banner, 3);
     this.hud.message(`La terre s'apaise : la colère retombe à x${this.angerLevel.toFixed(1)}`, 4);
   }
 

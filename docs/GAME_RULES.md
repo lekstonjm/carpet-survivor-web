@@ -185,7 +185,7 @@ d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau 
 ## Biomes
 
 Le jeu traverse quatre biomes, un par boss (environ 20 minutes): **Désert** (Ver des profondeurs), **Mer**
-(pieuvre, à venir), **Montagne** (à venir), **Volcan** (à venir). Quand un boss s'effondre, le monde se transforme
+(Pieuvre des abysses), **Montagne** (à venir), **Volcan** (à venir). Quand un boss s'effondre, le monde se transforme
 vers le biome suivant (2,5 s après, sur 12 s, avec un grondement et la bannière du nouveau biome).
 
 - **Désert**: sable, ciel bleu et horizon doré.
@@ -201,7 +201,8 @@ vers le biome suivant (2,5 s après, sur 12 s, avec un grondement et la bannièr
 - La caméra glisse (1,1 s) depuis sa place derrière le tapis vers un cadrage du boss: du côté du tapis, en retrait
   (2600) et en hauteur (1000), regard sur le milieu de son corps; le brouillard recule pour qu'il se détache. Seuls
   le boss, la mer, les particules et les débris bougent.
-- Elle suit le rassemblement, le surgissement et le ver qui se dresse; une fois dressé, il se fige, la caméra reste
+- Elle suit le rassemblement (ou l'eau qui bouillonne), le surgissement et le ver qui se dresse (ou la pieuvre qui
+  émerge); une fois le boss en place, il se fige, la caméra reste
   1,2 s sur lui (12 s de cadrage au plus),
   puis revient derrière le tapis (1,1 s) et le jeu repart exactement où il s'était arrêté. Le boss ne blesse pas
   le tapis pendant la cinématique.
@@ -228,6 +229,32 @@ vers le biome suivant (2,5 s après, sur 12 s, avec un grondement et la bannièr
   de bulles d'XP, bannière « Le ver s'effondre ! », et la **colère baisse de 1**.
 - Un seul ver à la fois: s'il vit encore à la vague de boss suivante, aucun autre ne se forme; les vagues ordinaires
   reprennent après la sienne même s'il est encore là.
+
+## Boss : la Pieuvre des abysses
+
+Boss de la Mer (les vagues de boss du biome Mer la font apparaître à la place du ver).
+
+- **Bouillonnement** (3 s, bannière « La mer bouillonne… »): à 3800 sur le côté du tapis (un peu en avant), l'eau
+  bouillonne en gerbes d'écume de plus en plus fortes et larges.
+- **Émergence**: grande gerbe et onde d'écume, bannière « Pieuvre des abysses ! ». Le **noyau** (cube géant ×7,
+  lumineux) monte des profondeurs jusqu'à flotter 320 au-dessus de l'eau, entouré de **8 tentacules** de 9 cubes
+  (×2,4 à la base, de plus en plus fins vers le bout) qui ondulent en se recourbant vers le haut. La caméra reste
+  sur elle 2,2 s une fois émergée, puis 2 s de répit sans dégâts de contact.
+- **Noyau**: 120 PV de base × colère (+30 % par pieuvre au-delà de la deuxième vague de boss); il dérive en
+  flottant (houle) pour se tenir à **2600** du tapis.
+- **Attaques**: toutes les 2,4 s (plus souvent pour les boss suivants, au plus vite 1,2 s), un tentacule — de
+  préférence tourné vers le tapis — attaque:
+  - **Coup de fouet** (55 %): il se lève très haut (0,9 s, l'avertissement), puis **s'abat** en ligne droite là où
+    était le tapis: gerbe et anneau d'écume, secousse; sur une île il creuse un cratère. Le tapis à moins de 650 du
+    point d'impact perd 27 PV × colère.
+  - **Saisie** (45 %): il s'étire vers le tapis (en anticipant sa course) pendant 2,6 s.
+  - Toucher un segment coûte 18 PV × colère, le noyau 30 × colère (au plus une fois toutes les 0,6 s).
+- **La combattre**: **trancher un segment coupe le tentacule** à cet endroit: le segment touché retombe en Motte, le
+  reste tombe à l'eau en blocs; un tentacule sans segment est « tranché ». Un tentacule de moins de 3 segments
+  n'attaque plus. Le noyau est **protégé par ses tentacules**: il n'encaisse que 30 % des dégâts quand ils sont
+  intacts, jusqu'à 100 % quand ils sont tous tranchés (proportionnellement aux segments restants).
+- **Détruire le noyau** fait sombrer toute la pieuvre (pluie de blocs, gerbe d'écume), bannière « La pieuvre sombre
+  dans les abysses ! » et la **colère baisse de 1**, comme pour le ver.
 
 ## Monde
 

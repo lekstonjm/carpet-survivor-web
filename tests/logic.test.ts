@@ -6,6 +6,7 @@ import { CUT_MOVE, cinematicPose, cutsceneWeight } from '../src/game/cutscene';
 import { BIOMES } from '../src/game/biomes';
 import { impactTrauma } from '../src/game/feedback';
 import { pointAlongPath } from '../src/game/worm';
+import { bezier, coreDamageFactor } from '../src/game/octopus';
 import { orbChaseSpeed } from '../src/game/orbs';
 import { pickBehavior } from '../src/game/enemies';
 import { Progression } from '../src/game/progression';
@@ -510,5 +511,22 @@ describe('maths', () => {
     expect(r.dist).toBeCloseTo(3, 6);
     expect(r.t).toBeCloseTo(0.5, 6);
     expect(segmentPointDistance(0, 0, 0, 10, 0, 0, 20, 0, 0).dist).toBeCloseTo(10, 6);
+  });
+});
+
+describe('pieuvre', () => {
+  it('suit une courbe de Bézier de la base au bout', () => {
+    const a = { x: 0, y: 0, z: 0 };
+    const c = { x: 100, y: 0, z: 200 };
+    const b = { x: 200, y: 0, z: 0 };
+    expect(bezier(a, c, b, 0)).toEqual(a);
+    expect(bezier(a, c, b, 1)).toEqual(b);
+    expect(bezier(a, c, b, 0.5)).toEqual({ x: 100, y: 0, z: 100 });
+  });
+
+  it('le noyau est protégé tant que ses tentacules sont intacts', () => {
+    expect(coreDamageFactor(1)).toBeCloseTo(0.3);
+    expect(coreDamageFactor(0)).toBeCloseTo(1);
+    expect(coreDamageFactor(0.5)).toBeCloseTo(0.65);
   });
 });

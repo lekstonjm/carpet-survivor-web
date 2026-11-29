@@ -88,12 +88,12 @@ export class Enemy implements Body {
   readonly speed: number;
   readonly damage: number;
   readonly xp: number;
-  readonly hitRadius: number;
+  hitRadius: number;
   readonly mesh: THREE.Mesh;
   private readonly material: THREE.MeshLambertMaterial;
   private readonly baseColor: THREE.Color;
   private readonly baseEmissive: THREE.Color;
-  private readonly targetScale: number;
+  private targetScale: number;
   private age = 0;
   /** Arrachement du sol: temps restant, et hauteurs de départ (dans le trou) et d'arrivée */
   private emerge = 0;
@@ -160,6 +160,13 @@ export class Enemy implements Body {
     this.z = this.emergeFrom;
     this.vx = this.vy = this.vz = 0;
     this.syncMesh();
+  }
+
+  /** Change la taille d'une partie de boss (tentacules qui s'effilent) */
+  setSize(scale: number): void {
+    this.targetScale = scale;
+    this.hitRadius = 62 * scale;
+    this.mesh.scale.setScalar(scale);
   }
 
   /** Place une partie de boss (position et orientation imposées par le boss) */

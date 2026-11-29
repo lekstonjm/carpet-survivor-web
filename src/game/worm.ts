@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { rand } from '../math';
+import type { Boss } from './boss';
 import type { Enemy } from './enemies';
 import type { Game } from './game';
 import { GRUNT, WORM_BODY, WORM_HEAD, getScaling } from './waves';
@@ -39,7 +40,8 @@ const ROCK = new THREE.Color(0x4a2622);
  * ondulant, plonge sous terre et ressurgit dessous en creusant des cratères. Chaque segment détruit retombe en
  * Motte; détruire la tête effondre tout le ver.
  */
-export class Worm {
+export class Worm implements Boss {
+  readonly name = WORM_HEAD.name;
   state: WormState = 'gathering';
   head: Enemy | null = null;
   segments: Enemy[] = [];
@@ -80,6 +82,11 @@ export class Worm {
     const mid = this.segments[Math.floor(this.segments.length / 3)] ?? h;
     return { x: (h.x + mid.x) / 2, y: (h.y + mid.y) / 2, z: Math.max(ground, (Math.max(h.z, ground) + Math.max(mid.z, ground)) / 2) };
   }
+
+  get showBar(): boolean { return this.state !== 'gathering'; }
+
+  /** Apparition terminée: il est sorti du sol et s'est dressé */
+  get introDone(): boolean { return (this.state === 'surface' && !this.towering) || !this.alive; }
 
   /** Il se dresse au-dessus de son trou, juste après avoir surgi */
   get towering(): boolean { return this.towerTimer > 0; }
