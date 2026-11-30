@@ -146,6 +146,22 @@ d'acupuncture, eux, continuent d'envoyer des vagues mélangées selon le niveau 
   traversent un arc sont grillés, sans lâcher d'XP.
 - **Recyclage**: un ennemi à plus de 7000 du joueur est replacé devant lui (avec ses PV), jamais détruit.
 
+## Rochers par biome
+
+Chaque biome garde les cinq rôles (base, rapide, robuste, explosif, électrique) avec les mêmes valeurs que le
+tableau ci-dessus, mais les décline dans sa matière, avec une particularité. Tout rocher qui apparaît (vagues,
+balises, segments de boss qui retombent) est la variante du biome en cours; les vagues sont annoncées sous son nom.
+
+**La Mer**
+
+| Rôle | Rocher | Couleur | Particularité |
+|---|---|---|---|
+| Base | **Galets** | bleu | Vole bas (150 – 500). Au-dessus de l'eau profonde et à plus de 900 du tapis, il **plonge** sous la surface (260 sous l'eau, gerbe d'écume) pendant 1,4 s: intouchable (les tirs l'ignorent) et inoffensif, il continue de filer puis **resurgit** d'un bond (toutes les 2,5 à 4,5 s; il remonte aussi s'il arrive au-dessus d'une île). |
+| Rapide | **Nacre** | vert d'eau | Taille 0,5. Apparaît en **banc** de quatre: trois suivent le premier (son cap, et leur place à ±300 autour de lui); si le meneur tombe, chacun reprend sa propre chasse. |
+| Robuste | **Corail** | rouge | Après 2 s sans être touché, **se régénère** (25 % de ses PV max par seconde) en pulsant: il faut l'achever. |
+| Explosif | **Geysers** | cyan | Dégâts 20. En explosant, une **colonne d'eau** jaillit et le souffle **projette le tapis** (jusqu'à 1100: vitesse 2600 à l'opposé et 2200 vers le haut au centre, décroissante avec la distance). |
+| Électrique | **Perles** | violet | Hauteur 300 – 800. En plus des arcs entre elles, chaque Perle à moins de 1000 au-dessus de la mer y tire un **éclair vertical**: un pilier qui électrocute le tapis comme un arc. |
+
 ## Mouvement des ennemis
 
 - Vol inertiel: chaque ennemi pilote sa vitesse vers une direction voulue (réactivité Grunt 3, Fast 5, Tank 1,5).

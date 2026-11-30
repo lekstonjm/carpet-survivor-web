@@ -14,7 +14,7 @@ import { satellitePositions } from '../src/game/satellites';
 import { SeparationGrid } from '../src/game/separation';
 import { novaFrontHits, shrineWave } from '../src/game/shrines';
 import { BASE_BONUSES, SHRINE_POOL, SKILLS, Stats } from '../src/game/stats';
-import { ARC, BOMBER, DEFAULT_SCHEDULE, FAST, GRUNT, TANK, calmAnger, getScaling, isLull, waveAt, wavePhase, waveStartTime } from '../src/game/waves';
+import { ARC, BOMBER, CORAL, DEFAULT_SCHEDULE, FAST, GRUNT, PEBBLE, TANK, WORM_HEAD, biomeVariant, roleOf, calmAnger, getScaling, isLull, waveAt, wavePhase, waveStartTime } from '../src/game/waves';
 import { mulberry32, segmentPointDistance } from '../src/math';
 import { blastCraterRadius, columnBaseHeight, columnHeight, craterPattern, voxelGroundHeight, Wounds } from '../src/terrain/voxel';
 
@@ -528,5 +528,26 @@ describe('pieuvre', () => {
     expect(coreDamageFactor(1)).toBeCloseTo(0.3);
     expect(coreDamageFactor(0)).toBeCloseTo(1);
     expect(coreDamageFactor(0.5)).toBeCloseTo(0.65);
+  });
+});
+
+describe('rochers par biome', () => {
+  it('la Mer remplace chaque rôle par sa variante, le Désert garde les rochers de base', () => {
+    expect(biomeVariant(GRUNT, 0)).toBe(GRUNT);
+    expect(biomeVariant(GRUNT, 1)).toBe(PEBBLE);
+    expect(biomeVariant(TANK, 1)).toBe(CORAL);
+    expect(biomeVariant(PEBBLE, 1)).toBe(PEBBLE);
+    for (const t of [GRUNT, FAST, TANK, BOMBER, ARC]) {
+      const v = biomeVariant(t, 1);
+      expect(v).not.toBe(t);
+      expect(roleOf(v)).toBe(t.id);
+      // Même rôle: mêmes propriétés de combat que le rocher de base (explosif, électrique)
+      expect(!!v.explosive).toBe(!!t.explosive);
+      expect(!!v.electric).toBe(!!t.electric);
+    }
+  });
+
+  it('les boss n\'ont pas de variante', () => {
+    expect(biomeVariant(WORM_HEAD, 1)).toBe(WORM_HEAD);
   });
 });

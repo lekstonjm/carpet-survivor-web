@@ -5,7 +5,7 @@ import { hdrBoost } from '../render/hdr';
 import { SeparationGrid, type Body } from './separation';
 import type { Game } from './game';
 import {
-  DEFAULT_SCHEDULE, getScaling, waveAt, wavePhase,
+  DEFAULT_SCHEDULE, biomeVariant, getScaling, roleOf, waveAt, wavePhase,
   type EnemyType, type Scaling, type Schedule, type WaveEntry, type WavePhase,
 } from './waves';
 
@@ -25,6 +25,13 @@ function veinMaterial(type: EnemyType): THREE.LineBasicMaterial {
 }
 const SPAWN_POP_DURATION = 0.35;
 const KICK_COLOR: [number, number, number] = [1, 0.85, 0.6];
+const FOAM: [number, number, number] = [0.85, 0.95, 1];
+/** Galets: profondeur de plongée sous la surface, durée sous l'eau, et intervalle entre deux plongées */
+const DIVE_DEPTH = 260;
+const DIVE_TIME = 1.4;
+/** Corail: délai sans coup avant de se régénérer, et part des PV max regagnée par seconde */
+const REGEN_DELAY = 2;
+const REGEN_RATE = 0.25;
 
 /**
  * Styles de vol, tirés au hasard à l'apparition de chaque ennemi:
@@ -69,6 +76,14 @@ export class Enemy implements Body {
   partner: Enemy | null = null;
   /** Bombers: temps restant avant l'explosion (< 0: pas amorcé) */
   fuse = -1;
+  /** Galets: sous l'eau (intouchable, ne blesse pas) */
+  submerged = false;
+  /** Nacre: meneur du banc, et place dans le banc */
+  leader: Enemy | null = null;
+  private readonly schoolX = rand(-300, 300);
+  private readonly schoolY = rand(-300, 300);
+  private diveTimer = rand(1.5, 3.5);
+  private sinceHit = 0;
   /** Partie d'un boss: position pilotée de l'extérieur (pas de vol autonome, pas de répulsion, pas de recyclage) */
   controlled = false;
   // Paramètres tirés au hasard: deux ennemis du même style ne volent pas pareil
@@ -123,7 +138,7 @@ export class Enemy implements Body {
     this.mesh = new THREE.Mesh(ENEMY_GEOMETRY, this.material);
     this.mesh.add(new THREE.LineSegments(VEIN_GEOMETRY, veinMaterial(type)));
     this.mesh.scale.setScalar(this.targetScale * 0.2);
-    this.behavior = pickBehavior(type.id);
+    this.behavior = pickBehavior(roleOf(type));
     this.syncMesh();
   }
 
@@ -139,6 +154,7 @@ export class Enemy implements Body {
     this.diving = false;
     this.dashTimer = 0;
     this.fuse = -1;
+    this.submerged = false;
     this.material.emissive.copy(this.baseEmissive);
     this.mesh.scale.setScalar(this.targetScale * 0.2);
     this.syncMesh();
@@ -147,6 +163,7 @@ export class Enemy implements Body {
   /** Renvoie true si l'ennemi meurt */
   takeDamage(amount: number): boolean {
     this.hp -= amount;
+    this.sinceHit = 0;
     if (this.hp <= 0) return true;
     this.flash = 0.08;
     return false;
@@ -250,7 +267,26 @@ export class Enemy implements Body {
       }
     }
     const target = this.speed * speedFactor;
-    const k = Math.min(1, (AGILITY[this.type.id] ?? 3) * dt);
+    // Nacre: suit son meneur, à sa place dans le banc
+    if (this.leader) {
+      if (!this.leader.alive) {
+        this.leader = null;
+      } else {
+        const l = this.leader;
+        const tx = l.x + this.schoolX - this.x;
+        const ty = l.y + this.schoolY - this.y;
+        const tz = l.z - this.z;
+        const d = Math.hypot(tx, ty, tz) || 1;
+        const lv = Math.hypot(l.vx, l.vy, l.vz) || 1;
+        wx = l.vx / lv + (tx / d) * Math.min(1.5, d / 300);
+        wy = l.vy / lv + (ty / d) * Math.min(1.5, d / 300);
+        wz = l.vz / lv + (tz / d) * Math.min(1.5, d / 300);
+        const n = Math.hypot(wx, wy, wz) || 1;
+        wx /= n; wy /= n; wz /= n;
+        speedFactor = d > 400 ? 1.2 : 1;
+      }
+    }
+    const k = Math.min(1, (AGILITY[roleOf(this.type)] ?? 3) * dt);
     this.vx += (wx * target - this.vx) * k;
     this.vy += (wy * target - this.vy) * k;
     this.vz += (wz * target - this.vz) * k;
@@ -266,8 +302,20 @@ export class Enemy implements Body {
     this.y += this.vy * dt;
     this.z += this.vz * dt;
 
-    // Ne jamais passer sous le sol
-    const minZ = game.terrain.surfaceAt(this.x, this.y) + CFG.spawner.minGroundClearance;
+    // Galets: plongent sous l'eau, filent, puis resurgissent
+    if (this.type.trait === 'dive') this.dive(dt, game);
+    // Corail: se régénère s'il n'est pas achevé
+    if (this.type.trait === 'regen') {
+      this.sinceHit += dt;
+      if (this.sinceHit > REGEN_DELAY && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * REGEN_RATE * dt);
+        if (this.flash <= 0) this.material.emissive.copy(this.baseEmissive).multiplyScalar(2 + Math.sin(this.age * 12));
+      }
+    }
+
+    // Ne jamais passer sous le sol (ni sous l'eau, sauf un Galet qui plonge)
+    const minZ = (this.submerged ? game.terrain.heightAt(this.x, this.y) + 60 : game.terrain.surfaceAt(this.x, this.y))
+      + (this.submerged ? 0 : CFG.spawner.minGroundClearance);
     if (this.z < minZ) {
       this.z = minZ;
       if (this.vz < 0) this.vz = 0;
@@ -282,6 +330,39 @@ export class Enemy implements Body {
       else this.material.emissive.copy(this.baseEmissive);
     }
     this.syncMesh();
+  }
+
+  /** Galets: au-dessus de la mer et loin du tapis, plongent; resurgissent après DIVE_TIME, dans une gerbe d'écume */
+  private dive(dt: number, game: Game): void {
+    const sea = game.terrain.seaLevel;
+    if (!Number.isFinite(sea)) {
+      this.submerged = false;
+      return;
+    }
+    const overSea = game.terrain.heightAt(this.x, this.y) < sea - DIVE_DEPTH;
+    this.diveTimer -= dt;
+    if (this.submerged) {
+      // Reste sous la surface
+      const want = sea - DIVE_DEPTH;
+      this.z += (want - this.z) * Math.min(1, dt * 5);
+      if (this.vz > 0) this.vz = 0;
+      if (this.diveTimer <= 0 || !overSea) {
+        this.submerged = false;
+        this.diveTimer = rand(2.5, 4.5);
+        this.z = sea + 40;
+        this.vz = this.speed * 0.9;
+        game.particles.burst(this.x, this.y, sea + 20, FOAM, 14, 800, 90, 0.6, 1.6);
+      }
+    } else if (this.diveTimer <= 0 && overSea) {
+      const p = game.player;
+      if (Math.hypot(p.x - this.x, p.y - this.y) > 900) {
+        this.submerged = true;
+        this.diveTimer = DIVE_TIME;
+        game.particles.burst(this.x, this.y, sea + 20, FOAM, 10, 600, 80, 0.5, 1.6);
+      } else {
+        this.diveTimer = 0.5;
+      }
+    }
   }
 
   /** Direction unitaire voulue (x, y, z) et facteur de vitesse */
@@ -380,6 +461,8 @@ export class Enemy implements Body {
 export class EnemyManager {
   readonly group = new THREE.Group();
   list: Enemy[] = [];
+  /** Biome en cours: les rochers qui apparaissent sont ses variantes */
+  biome = 0;
   private schedule: Schedule = DEFAULT_SCHEDULE;
   /** Prochaine apparition de la vague en cours, et dernière vague annoncée */
   private nextSpawn = -1;
@@ -435,7 +518,7 @@ export class EnemyManager {
       if (enemy.controlled) continue; // les contacts avec un boss sont gérés par le boss
       // Contact avec le tapis: dégâts, et l'ennemi disparaît sans laisser d'XP (un Bomber explose)
       const d = Math.hypot(game.player.x - enemy.x, game.player.y - enemy.y, game.player.z - enemy.z);
-      if (d < enemy.hitRadius + game.player.radius) {
+      if (d < enemy.hitRadius + game.player.radius && !enemy.submerged) {
         if (enemy.type.explosive) {
           game.detonate(enemy);
         } else {
@@ -465,7 +548,8 @@ export class EnemyManager {
     if (this.inLull) return;
 
     // Une vague = un seul type de rocher, ou un boss (pas d'autres apparitions pendant sa vague)
-    const { entry, density, boss } = waveAt(this.schedule, moment.index, CFG.boss.every);
+    const { entry: base, density, boss } = waveAt(this.schedule, moment.index, CFG.boss.every);
+    const entry = { ...base, type: biomeVariant(base.type, this.biome) };
     const surging = moment.phase === 'surge';
     if (boss > 0) {
       if (moment.index !== this.announcedWave) {
@@ -497,6 +581,15 @@ export class EnemyManager {
 
     const [x, y, z] = this.spawnLocation(wave.type, game);
     const enemy = this.spawnAt(wave.type, scaling, x, y, z);
+    // Nacre: un banc de trois autres qui suivent celui-ci
+    if (enemy && enemy.type.trait === 'school') {
+      for (let k = 0; k < 3; k++) {
+        const fx = x + rand(-350, 350);
+        const fy = y + rand(-350, 350);
+        const mate = this.spawnAt(wave.type, scaling, fx, fy, Math.max(z, game.terrain.surfaceAt(fx, fy) + 150));
+        if (mate) mate.leader = enemy;
+      }
+    }
     if (!enemy || !wave.pairs) return;
 
     // Deuxième ennemi de la paire, à côté du premier, perpendiculairement à la direction du tapis
@@ -521,6 +614,7 @@ export class EnemyManager {
   /** Fait apparaître un ennemi à un endroit précis (vagues des balises). Renvoie null si le plafond est atteint. */
   spawnAt(type: EnemyType, scaling: Scaling, x: number, y: number, z: number): Enemy | null {
     if (this.list.length >= CFG.spawner.maxEnemies) return null;
+    type = biomeVariant(type, this.biome);
     const enemy = new Enemy(type, scaling, x, y, z);
     this.list.push(enemy);
     this.group.add(enemy.mesh);
@@ -531,6 +625,7 @@ export class EnemyManager {
 
   /** Fait apparaître un rocher en l'air, sans arrachement (segment de ver qui retombe en Motte). Hors plafond. */
   spawnLoose(type: EnemyType, scaling: Scaling, x: number, y: number, z: number): Enemy {
+    type = biomeVariant(type, this.biome);
     const enemy = new Enemy(type, scaling, x, y, z);
     this.list.push(enemy);
     this.group.add(enemy.mesh);

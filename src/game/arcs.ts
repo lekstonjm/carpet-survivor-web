@@ -42,7 +42,7 @@ export class Arcs {
 
   constructor() {
     // Chaque éclair = POINTS-1 segments, 2 sommets par segment
-    this.positions = new Float32Array(MAX_ARCS * STRANDS * (POINTS - 1) * 2 * 3);
+    this.positions = new Float32Array(2 * MAX_ARCS * STRANDS * (POINTS - 1) * 2 * 3);
     this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3).setUsage(THREE.DynamicDrawUsage));
     const b = hdrBoost(9);
     this.mesh = new THREE.LineSegments(this.geometry, new THREE.LineBasicMaterial({
@@ -86,6 +86,25 @@ export class Arcs {
       }
       for (let s = 0; s < STRANDS; s++) v = this.writeBolt(v, a, b, s === 0 ? 70 : 35);
     }
+
+    // Perles (Mer): chacune tire un éclair vertical jusqu'à la surface de l'eau sous elle
+    const sea = game.terrain.seaLevel;
+    if (Number.isFinite(sea)) {
+      let pillars = 0;
+      for (const e of nodes) {
+        if (e.type.trait !== 'current' || pillars >= MAX_ARCS) continue;
+        const ground = game.terrain.heightAt(e.x, e.y);
+        if (ground >= sea || e.z - sea > c.pillarHeight) continue;
+        pillars++;
+        const foot = { x: e.x, y: e.y, z: sea };
+        if (!touching) {
+          const r = segmentPointDistance(e.x, e.y, e.z, foot.x, foot.y, foot.z, p.x, p.y, p.z);
+          if (r.dist <= c.hitRadius + p.radius) touching = e;
+        }
+        for (let s = 0; s < STRANDS; s++) v = this.writeBolt(v, e, foot, s === 0 ? 50 : 25);
+        if (Math.random() < 0.15) game.particles.burst(foot.x, foot.y, sea + 10, COLOR, 3, 400, 40, 0.25, 8);
+      }
+    }
     this.geometry.setDrawRange(0, v / 3);
     this.geometry.attributes.position.needsUpdate = true;
 
@@ -105,7 +124,7 @@ export class Arcs {
   }
 
   /** Écrit un éclair en zigzag aléatoire entre a et b (régénéré à chaque image: il crépite) */
-  private writeBolt(v: number, a: Enemy, b: Enemy, jitter: number): number {
+  private writeBolt(v: number, a: Point, b: Point, jitter: number): number {
     const pos = this.positions;
     let px = a.x;
     let py = a.y;

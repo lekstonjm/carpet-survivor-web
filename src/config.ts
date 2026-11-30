@@ -163,11 +163,18 @@ export const CFG = {
     craterReach: 1500, // au-delà de cette hauteur au-dessus du sol, l'explosion ne creuse plus
   },
 
+  geyser: {
+    pushRadius: 1100, // le souffle d'un Geyser projette le tapis jusqu'à cette distance
+    push: 2600, // vitesse donnée au tapis, à l'opposé du Geyser (au centre)
+    lift: 2200, // vitesse vers le haut (au centre)
+  },
+
   arc: {
     range: 1100, // deux Arcs plus proches que ça sont reliés par un arc électrique
     hitRadius: 45, // épaisseur dangereuse de l'arc, en plus du rayon du tapis
     tick: 0.25, // un choc toutes les 0,25 s tant que le tapis touche un arc
     cohesion: 650, // distance au-delà de laquelle un Arc se rapproche de son partenaire
+    pillarHeight: 1000, // une Perle à moins de cette hauteur au-dessus de la mer y tire un éclair vertical
   },
 
   threat: {

@@ -22,7 +22,21 @@ export interface EnemyType {
   explosive?: boolean;
   /** Relie par un arc électrique les ennemis du même genre proches de lui */
   electric?: boolean;
+  /** Rôle (Mottes, Silex, Granit, Magma, Magnétite) dont ce rocher est la variante de biome; absent = son id */
+  role?: string;
+  /** Particularité de la variante de biome */
+  trait?: Trait;
 }
+
+/**
+ * Particularités des rochers de la Mer:
+ * - dive: plonge sous l'eau (intouchable), file et resurgit plus près
+ * - school: apparaît en banc qui suit son meneur
+ * - regen: se régénère s'il n'est pas achevé
+ * - geyser: en explosant, projette le tapis en l'air
+ * - current: tire un éclair vertical jusqu'à la mer sous lui
+ */
+export type Trait = 'dive' | 'school' | 'regen' | 'geyser' | 'current';
 
 /** Un type de vague: un seul type de rocher, sa cadence et son plafond */
 export interface WaveEntry {
@@ -106,6 +120,41 @@ export const ARC: EnemyType = {
   id: 'arc', name: 'Magnétite', color: [0.3, 0.85, 1.0], rock: 0x3a4658, hp: 3, speed: 1000, damage: 8, xp: 2, scale: 0.8,
   heightMin: 300, heightMax: 1200, electric: true,
 };
+
+/** Les rochers de la Mer: les mêmes rôles, une autre matière et une particularité chacun */
+export const PEBBLE: EnemyType = {
+  ...GRUNT, id: 'pebble', role: 'grunt', name: 'Galets', color: [0.15, 0.4, 1.0], rock: 0x55636a, trait: 'dive',
+  heightMin: 150, heightMax: 500,
+};
+export const NACRE: EnemyType = {
+  ...FAST, id: 'nacre', role: 'fast', name: 'Nacre', color: [0.3, 1.0, 0.55], rock: 0xd8d0c8, trait: 'school', scale: 0.5,
+};
+export const CORAL: EnemyType = {
+  ...TANK, id: 'coral', role: 'tank', name: 'Corail', color: [1.0, 0.35, 0.3], rock: 0xc04a3c, trait: 'regen',
+};
+export const GEYSER: EnemyType = {
+  ...BOMBER, id: 'geyser', role: 'bomber', name: 'Geysers', color: [0.4, 0.85, 1.0], rock: 0x1f3e4c, trait: 'geyser',
+  damage: 20,
+};
+export const PEARL: EnemyType = {
+  ...ARC, id: 'pearl', role: 'arc', name: 'Perles', color: [0.85, 0.45, 1.0], rock: 0xe8e4ee, trait: 'current',
+  heightMin: 300, heightMax: 800,
+};
+
+/** Variantes par biome (index du biome → rôle → rocher); le Désert garde les rochers de base */
+const VARIANTS: Record<number, Record<string, EnemyType>> = {
+  1: { grunt: PEBBLE, fast: NACRE, tank: CORAL, bomber: GEYSER, arc: PEARL },
+};
+
+/** Rôle d'un rocher (le sien, ou celui dont il est la variante) */
+export function roleOf(type: EnemyType): string {
+  return type.role ?? type.id;
+}
+
+/** Le rocher du biome `biome` qui tient le rôle de `type` (lui-même s'il n'a pas de variante). Fonction pure, testée. */
+export function biomeVariant(type: EnemyType, biome: number): EnemyType {
+  return VARIANTS[biome]?.[roleOf(type)] ?? type;
+}
 
 /**
  * Calendrier: une vague toutes les 60 s (33 s de montée, 12 s de déferlante, 15 s d'accalmie), chacune d'un seul
