@@ -106,7 +106,7 @@ export class Projectiles {
       let victim: Enemy | null = null;
       let bestT = Infinity;
       for (const enemy of enemies) {
-        if (!enemy.alive || pr.hit.has(enemy)) continue;
+        if (!enemy.alive || enemy.submerged || pr.hit.has(enemy)) continue;
         const r = segmentPointDistance(pr.x, pr.y, pr.z, ex, ey, ez, enemy.x, enemy.y, enemy.z);
         if (r.dist <= enemy.hitRadius + s.hitRadius && r.t < bestT) {
           bestT = r.t;
@@ -149,12 +149,12 @@ export class Projectiles {
     const s = CFG.spell;
 
     pr.retarget -= dt;
-    if (!pr.target || !pr.target.alive || pr.retarget <= 0) {
+    if (!pr.target || !pr.target.alive || pr.target.submerged || pr.retarget <= 0) {
       pr.retarget = 0.25;
       pr.target = null;
       let best = s.homingSearchRadius * s.homingSearchRadius;
       for (const enemy of enemies) {
-        if (!enemy.alive || pr.hit.has(enemy)) continue;
+        if (!enemy.alive || enemy.submerged || pr.hit.has(enemy)) continue;
         const tx = enemy.x - pr.x;
         const ty = enemy.y - pr.y;
         const tz = enemy.z - pr.z;

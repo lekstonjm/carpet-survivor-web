@@ -24,7 +24,7 @@ import { Projectiles } from './projectiles';
 import { Satellites } from './satellites';
 import { Shrines } from './shrines';
 import { SHRINE_POOL, Stats, type Upgrade } from './stats';
-import { calmAnger, waveStartTime } from './waves';
+import { calmAnger, roleOf, waveStartTime } from './waves';
 
 export type GameState = 'ready' | 'playing' | 'shrine' | 'over' | 'paused';
 
@@ -171,6 +171,7 @@ export class Game {
     this.hud.setBoss(null, 0);
     this.feedback.reset();
     this.biomeIndex = 0;
+    this.enemies.biome = 0;
     this.biomeChange = null;
     this.water.level = -Infinity;
     this.gr.setPalette(BIOMES[0], BIOMES[0], 1);
@@ -310,7 +311,7 @@ export class Game {
     enemy.alive = false;
     this.kills += 1;
     // Un Granit qui tombe: petit arrêt sur image et secousse
-    if (enemy.type.id === 'tank' && dropXp) {
+    if (roleOf(enemy.type) === 'tank' && dropXp) {
       // C'est ta victoire: secousse franche quelle que soit la distance, et vrai arrêt sur image
       this.feedback.freeze(0.1);
       this.feedback.shake(0.4);
@@ -345,8 +346,10 @@ export class Game {
 
   private explode(enemy: Enemy, hurtsPlayer: boolean): void {
     const b = CFG.bomber;
-    const color: [number, number, number] = [1, 0.5, 0.1];
+    const geyser = enemy.type.trait === 'geyser';
+    const color: [number, number, number] = geyser ? [0.6, 0.9, 1] : [1, 0.5, 0.1];
     this.particles.burst(enemy.x, enemy.y, enemy.z, color, 40, 1400, 140, 0.7, 8);
+    if (geyser) this.geyserBurst(enemy, hurtsPlayer);
     this.particles.ring(enemy.x, enemy.y, enemy.z, color, 48, b.radius * 2.9, 120, 0.45);
     const blastDistance = this.distanceToPlayer(enemy.x, enemy.y, enemy.z);
     this.feedback.impact(0.7, blastDistance, 3500);
@@ -378,6 +381,29 @@ export class Game {
   }
 
   /**
+   * Geyser (rocher de la Mer): une colonne d'eau jaillit de la surface sous lui, et le souffle projette le tapis en
+   * l'air et au loin s'il est assez proche.
+   */
+  private geyserBurst(enemy: Enemy, hurtsPlayer: boolean): void {
+    const g = CFG.geyser;
+    const base = this.terrain.surfaceAt(enemy.x, enemy.y);
+    for (let k = 0; k < 6; k++) {
+      this.particles.burst(enemy.x, enemy.y, base + k * 220, [0.85, 0.95, 1], 14, 500 + 150 * k, 70, 0.9, 1.6);
+    }
+    const p = this.player;
+    const dx = p.x - enemy.x;
+    const dy = p.y - enemy.y;
+    const d = Math.hypot(dx, dy, p.z - enemy.z);
+    if (!hurtsPlayer || d > g.pushRadius) return;
+    const k = 1 - d / g.pushRadius;
+    const flat = Math.hypot(dx, dy) || 1;
+    p.vx += (dx / flat) * g.push * k;
+    p.vy += (dy / flat) * g.push * k;
+    p.vz += g.lift * k;
+    this.feedback.shake(0.35 * k);
+  }
+
+  /**
    * Transformation du monde vers le biome suivant: la mer monte de seaStart jusqu'à son niveau (ou redescend), le
    * ciel glisse vers celui du nouveau biome, le sol est repeint au début puis à la fin.
    */
@@ -405,6 +431,7 @@ export class Game {
     this.feedback.shake(0.05 * dt * 60 * (1 - t)); // grondement pendant la transformation
     if (t >= 1) {
       this.biomeIndex = change.to;
+      this.enemies.biome = change.to;
       this.biomeChange = null;
       this.terrain.repaint(to, this.terrain.seaLevel);
       this.hud.banner(`${this.biomeIndex + 1}. ${to.name}`, 3);
@@ -415,6 +442,7 @@ export class Game {
   private setBiomeNow(index: number): void {
     const biome = BIOMES[index];
     this.biomeIndex = index;
+    this.enemies.biome = index;
     this.biomeChange = null;
     this.terrain.seaLevel = biome.seaLevel ?? -Infinity;
     this.water.level = this.terrain.seaLevel;
