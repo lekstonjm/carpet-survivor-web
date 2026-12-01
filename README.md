@@ -51,3 +51,8 @@ Le site est statique (dist/) et se déploie sur un Raspberry Pi via un exécuteu
 à chaque envoi sur `main`, le Pi vérifie le typage, lance les tests, construit le site et le met en ligne avec
 [`scripts/deploy.sh`](scripts/deploy.sh) (bascule atomique, retour arrière possible). Mise en place complète
 (workflow, dossier, nginx/Caddy, HTTPS): voir [`docs/DEPLOY_PI.md`](docs/DEPLOY_PI.md).
+
+Il est aussi publié sur **GitHub Pages** (https://lekstonjm.github.io/carpet-survivor-web/) par le workflow
+[`deploy-pages.yml`](.github/workflows/deploy-pages.yml), qui tourne sur les serveurs de GitHub à chaque envoi sur
+`main` (ou à la demande): même vérification, même build. Réglage requis une fois: *Settings > Pages > Build and
+deployment > Source* = « GitHub Actions ».
